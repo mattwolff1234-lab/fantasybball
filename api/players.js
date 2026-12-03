@@ -27,7 +27,7 @@ export default async function handler(req, res) {
       const season = stats.find(s => s.id === "00" + SEASON), recent = stats.find(s => s.id === "02" + SEASON);
       return {
         id: p.id, name: p.fullName, team: NBA[p.proTeamId] || "FA", fantasy: e.onTeamId || 0, waivers: e.status === "WAIVERS",
-        pos: POS.filter((_, i) => (p.eligibleSlots || []).includes(i)), injury: INJURY[p.injuryStatus] || "",
+        pos: POS.filter((_, i) => (p.eligibleSlots || []).includes(i)), main: POS[p.defaultPositionId - 1] || "", injury: INJURY[p.injuryStatus] || "",
         gp: season?.stats?.["42"] || 0, ppg: round1(season?.appliedAverage || 0),
         recent: recent?.stats?.["42"] ? round1(recent.appliedAverage) : null,
         espn: round1(stats.find(s => s.id === "10" + SEASON)?.appliedAverage || 0),

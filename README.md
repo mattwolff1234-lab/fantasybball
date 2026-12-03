@@ -26,3 +26,10 @@ Hosted on Vercel. Needs a Blob store connected to the project (`BLOB_READ_WRITE_
 - `lib/days.js` - one file per day of the season (lineups, points, waiver and trade moves), saved in Blob once final and shared by both endpoints.
 
 A scheduled Claude task runs every Monday at 7:17 AM Eastern: it writes that week's recap file, pushes it, and leaves an email version in Gmail drafts.
+
+## Trades
+
+- `public/trades.html` - the trade machine. The analyzer shows what a trade does to both teams' points from now to the end of the season; the finder looks for trades up to 4-for-4 that help both. "Send this trade" copies a link that opens the same trade.
+- `public/trade-model.js` - the math, shared by the page and the finder: each day the best players with a game fill the starting spots, using the Rankings page's expected points a game.
+- `public/trade-worker.js` - runs the finder's search in the background, a few teams per worker.
+- `api/trades.js` - from ESPN: each NBA team's games left, every roster and who is on IR, the lineup spots, the 4-center limit, the trade deadline and injured players' expected return dates.
