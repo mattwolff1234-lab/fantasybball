@@ -474,8 +474,7 @@ main.hub>section{padding-top:0}
 .sent{color:var(--soft);font-size:14px;word-break:break-all}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .kchip{font:500 13px/1 var(--sans);color:var(--soft);background:var(--panel);border:2px solid var(--line2);padding:8px 10px;cursor:pointer}
-.kchip[aria-pressed=true]{color:var(--ink);border-color:var(--gold);background:#2a2412}
-.kchip[aria-pressed=true]::before{content:"Keep · ";color:var(--gold)}
+.kchip[aria-pressed=true]{color:var(--ink);border-color:var(--accent);background:#2a1a12}
 #find:disabled{opacity:.45;cursor:default}
 :where(#machine,#finder) .btn{cursor:pointer;background:none;color:inherit}
 .ideas{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}

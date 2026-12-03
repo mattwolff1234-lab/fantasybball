@@ -53,7 +53,7 @@
   </section>
 
   <section id="finder" hidden>
-    <div class="head"><h2>Trade finder</h2><p>Trades that help your team and the other team too</p></div>
+    <div class="head"><h2>Trade finder</h2><p>Shop your players for offers, or find trades that help both teams</p></div>
     <div class="filters">
       <select id="me" aria-label="Your team"><option value="">Pick your team</option></select>
       <select id="want" aria-label="A player you want"><option value="">Any player</option></select>
@@ -61,9 +61,9 @@
         <option value="1">1-for-1 only</option><option value="2">Up to 2-for-2</option><option value="3">Up to 3-for-3</option><option value="4" selected>Up to 4-for-4</option>
       </select>
     </div>
-    <div id="keepWrap" hidden>
-      <p class="hint">Tap any of your players you won't trade.</p>
-      <div class="chips" id="keep"></div>
+    <div id="blockWrap" hidden>
+      <p class="hint">Tap players to put them on your trading block and see what every team would give for them. Leave it empty to look for trades that help both teams.</p>
+      <div class="chips" id="block"></div>
     </div>
     <div><button class="btn solid" id="find" disabled>Find trades</button></div>
     <p class="hub-msg" id="progress" hidden></p>
@@ -76,7 +76,7 @@
     <div class="howto">
       <div><b>Points from here on</b><p>Every day left in the season, the best players with a game fill the starting spots (PG, SG, SF, PF, C, G, F and 3 UTIL), and each scores his expected points a game, the same number as the Expected column on Rankings. The trade's number is the team's total with the trade minus its total without it.</p></div>
       <div><b>Roster spots</b><p id="rules">A team that gets more players than it sends drops its least useful ones (you can change who). A team that sends more fills the open spots with free agents, the 5th best on down. Anyone a free agent would beat counts as already swapped out, so a trade gets no credit for a drop you could make anyway.</p></div>
-      <div><b>The finder</b><p>Trades up to 4-for-4 run into the millions, too many to check one by one. The finder starts from every 1-for-1 with each team and keeps adding players to the most promising ones. It lists trades where both teams gain, best first for whichever team gains less.</p></div>
+      <div><b>The finder</b><p>With players on your trading block, it tries every package each team could send back for exactly those players and lists the ones that team gains from, best for you first, like 2K's trade finder. With an empty block it looks for trades up to 4-for-4 where both teams gain. Those run into the millions, so it starts from every 1-for-1 and keeps adding players to the most promising ones.</p></div>
       <div><b>What it leaves out</b><p>Rest days and new injuries: once he's healthy, a player is counted for every game his team has left. Injured players come back on ESPN's expected date; change it under the player if you know better. And it can't tell what a manager actually wants, so that part is up to you.</p></div>
     </div>
   </section>
@@ -362,16 +362,23 @@ document.getElementById("send").addEventListener("click", async () => {
 
 // ---- The finder ----
 
-const keep = new Set();
-let ideas = [], near = [], searching = false, shown = IDEAS, workers = [];
+const block = new Set();
+// What the last search was: offers for a trading block (its player ids), or trades that help both.
+let ideas = [], near = [], searching = false, shown = IDEAS, workers = [], shopped = [];
+const SIZES = { both: ["1-for-1 only", "Up to 2-for-2", "Up to 3-for-3", "Up to 4-for-4"], block: ["1 player back", "Up to 2 back", "Up to 3 back", "Up to 4 back"] };
+function blockChanged() {
+  [...document.getElementById("size").options].forEach((o, k) => o.text = SIZES[block.size ? "block" : "both"][k]);
+  document.getElementById("find").textContent = block.size ? "Find offers" : "Find trades";
+}
 
 function finderTeam() {
   const me = Number(document.getElementById("me").value) || null;
-  const want = document.getElementById("want"), chips = document.getElementById("keep");
+  const want = document.getElementById("want"), chips = document.getElementById("block");
   want.replaceChildren(new Option("Any player", ""));
   chips.replaceChildren();
-  keep.clear();
-  document.getElementById("keepWrap").hidden = !me;
+  block.clear();
+  blockChanged();
+  document.getElementById("blockWrap").hidden = !me;
   document.getElementById("find").disabled = !me;
   if (!me) return;
   localStorage.setItem("fh-team", me);
@@ -388,8 +395,9 @@ function finderTeam() {
     b.type = "button";
     b.setAttribute("aria-pressed", "false");
     b.addEventListener("click", () => {
-      keep.has(p.id) ? keep.delete(p.id) : keep.add(p.id);
-      b.setAttribute("aria-pressed", keep.has(p.id));
+      block.has(p.id) ? block.delete(p.id) : block.add(p.id);
+      b.setAttribute("aria-pressed", block.has(p.id));
+      blockChanged();
     });
     chips.append(b);
   });
@@ -404,23 +412,29 @@ document.getElementById("find").addEventListener("click", () => {
     : data.teams.filter(t => t.id !== me && !gone.has(t.id) && !t.locked).map(t => t.id);
   const n = Math.max(1, Math.min(navigator.hardwareConcurrency || 2, 4, partners.length));
   const progress = document.getElementById("progress"), button = document.getElementById("find");
-  ideas = []; near = []; shown = IDEAS; searching = true;
+  ideas = []; near = []; shown = IDEAS; searching = true; shopped = [...block];
   drawIdeas();
   let checked = 0, done = 0;
+  const who = shopped.map(id => player(id).name).join(" + ");
   const status = () => progress.textContent = done < partners.length
     ? `Searching · ${fmt(checked)} trades checked · ${done} of ${partners.length} team${partners.length > 1 ? "s" : ""} done`
-    : ideas.length ? `Checked ${fmt(checked)} trades. These help both teams the most.` : `Checked ${fmt(checked)} trades and none helped both teams. These come closest; try fewer players you won't trade, or a different player.`;
+    : shopped.length
+      ? ideas.length ? `Checked ${fmt(checked)} packages. Offers for ${who}, best for you first.` : `Checked ${fmt(checked)} packages and no team gains from any of them for ${who}. These come closest.`
+      : ideas.length ? `Checked ${fmt(checked)} trades. These help both teams the most.` : `Checked ${fmt(checked)} trades and none helped both teams. These come closest; try a different player or bigger trades.`;
   progress.hidden = false;
   button.disabled = true;
   status();
-  const msg = { data, out: outDays(), team: me, keep: [...keep], want: wantId, maxSide };
+  const msg = { data, out: outDays(), team: me, block: shopped, want: wantId, maxSide };
   workers = Array.from({ length: n }, (_, k) => {
     const w = new Worker("/trade-worker.js");
     w.onmessage = ({ data: r }) => {
       checked += r.checked; done++;
-      const scored = list => list.map(s => ({ ...s, partner: r.partner, score: Math.min(s.ga, s.gb) - SIMPLER * (s.give.length + s.get.length - 2) }));
-      ideas.push(...scored(r.found));
-      near.push(...scored(r.near));
+      // Offers rank by what they do for you; ideas by the team that gains less. The closest misses
+      // for a block rank by how near the other team comes to gaining.
+      const extra = s => SIMPLER * (s.give.length + s.get.length - 2);
+      const scored = (list, score) => list.map(s => ({ ...s, partner: r.partner, score: score(s) }));
+      ideas.push(...scored(r.found, shopped.length ? s => s.ga - extra(s) : s => Math.min(s.ga, s.gb) - extra(s)));
+      near.push(...scored(r.near, shopped.length ? s => s.gb : s => Math.min(s.ga, s.gb) - extra(s)));
       if (done === partners.length) { searching = false; button.disabled = false; workers.forEach(x => x.terminate()); workers = []; }
       drawIdeas();
       status();
@@ -431,13 +445,14 @@ document.getElementById("find").addEventListener("click", () => {
   });
 });
 
-// Best for both first. So the list isn't the same trade over and over, an idea is skipped when one
-// already listed with that team sends the same players, gets the same players, or is a smaller
-// version of it, and no team takes more than three spots.
+// Best first. So the list isn't the same trade over and over, an idea is skipped when one already
+// listed with that team sends the same players, gets the same players, or is a smaller version of
+// it, and no team takes more than three spots. Offers for a block all send the same players, so
+// for those only what comes back counts.
 function pickIdeas() {
   const picked = [], per = {};
   const same = (x, y) => x.length === y.length && x.every(id => y.includes(id));
-  const alike = (small, big) => (same(small.give, big.give) || same(small.get, big.get))
+  const alike = (small, big) => ((!shopped.length && same(small.give, big.give)) || same(small.get, big.get))
     || (small.give.every(x => big.give.includes(x)) && small.get.every(x => big.get.includes(x)));
   const pool = ideas.length || searching ? ideas : near;
   for (const s of [...pool].sort((x, y) => y.score - x.score)) {
@@ -461,7 +476,7 @@ function drawIdeas() {
     const you = el("span"); you.append(el("b", s.ga >= 0 ? "good" : "bad", signed(s.ga)), " you");
     const them = el("span"); them.append(el("b", s.gb >= 0 ? "good" : "bad", signed(s.gb)), " " + owner(s.partner));
     nums.append(you, them);
-    const with_ = el("p", "iwith"); with_.append(chip(s.partner), "With " + owner(s.partner));
+    const with_ = el("p", "iwith"); with_.append(chip(s.partner), (shopped.length ? "Offer from " : "With ") + owner(s.partner));
     top.append(with_, nums);
     const give = el("p", "iline"); give.append(el("span", "what", "You give"), names(s.give));
     const get = el("p", "iline"); get.append(el("span", "what", "You get"), names(s.get));

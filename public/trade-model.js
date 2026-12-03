@@ -149,10 +149,12 @@
     // many to try them all, so it starts from every one-for-one and keeps growing the most promising
     // ones a player at a time: the ones that create the most points between the two teams, and the
     // ones closest to being good for both.
-    function search(a, b, { keep = [], want = null, maxSide = 4, beam = 12 } = {}) {
+    // `block` is a trading block, as in 2K: team a's side is exactly those players, and the offers are
+    // every package of b's, up to maxSide players, that b gains from.
+    function search(a, b, { want = null, block = null, maxSide = 4, beam = 12 } = {}) {
       const A = teams[a], B = teams[b];
       // Players a free agent beats change nothing in a trade, so they're left out of the search.
-      const mine = A.all.filter(p => !keep.includes(p) && !below[p]), theirs = B.all.filter(p => !below[p]);
+      const mine = A.all.filter(p => !below[p]), theirs = B.all.filter(p => !below[p]);
       const tried = new Set(), found = [], near = [];
       let checked = 0;
       const key = (g, r) => [...g].sort((x, y) => x - y) + "|" + [...r].sort((x, y) => x - y);
@@ -164,9 +166,21 @@
         const e = evaluate(a, b, give, get);
         if (e.error) return;
         const s = { give, get, ga: e.a.gain, gb: e.b.gain };
-        if (s.ga > 0 && s.gb > 0) found.push(s);
+        if (s.gb > 0 && (block || s.ga > 0)) found.push(s);
         near.push(s);
         into.push(s);
+      }
+      if (block) {
+        // With one side fixed there are few enough packages to try every one.
+        const pool = theirs.filter(y => y !== want);
+        const grow = (get, from) => {
+          if (get.length) attempt(block, get, []);
+          if (get.length < maxSide) for (let k = from; k < pool.length; k++) grow([...get, pool[k]], k + 1);
+        };
+        grow(want == null ? [] : [want], 0);
+        // For when no package helps them: the ones that come closest.
+        near.sort((x, y) => y.gb - x.gb);
+        return { found, near: near.slice(0, 10), checked };
       }
       let level = [];
       for (const x of mine) for (const y of want == null ? theirs : [want]) attempt([x], [y], level);
