@@ -10,6 +10,11 @@
   const IR_OK = ["Out", "Injured reserve"];
   // Free agents a team picks up to fill an open spot: the 5th best and on, as on the Rankings page.
   const PICKUP = 5;
+  // Star power, what managers weigh besides points: it grows faster than points above a free agent,
+  // so one star outweighs two good players who add up to the same points, as in 2K.
+  const STAR = 1.5;
+  // A team takes a deal only if the star power it gets back is at least this share of what it gives.
+  const FAIR = 0.9;
 
   // data: /api/trades plus `players` from /api/players with an `exp` (expected points a game) each.
   // out: player id -> the day he's back, from the page's injury settings (Infinity: not this season).
@@ -36,6 +41,11 @@
     // Free agents who could fill an open spot, best first.
     const pickups = players.map((p, i) => i).filter(i => !players[i].fantasy && !players[i].waivers && !players[i].injury && exp[i] > 0)
       .sort((a, b) => exp[b] - exp[a]).slice(PICKUP - 1, PICKUP + 15);
+    const rep = pickups.length ? exp[pickups[0]] : 0;
+    const star = Float64Array.from(exp, (x, i) => games[i] * Math.max(0, x - rep) ** STAR);
+    const starOf = list => list.reduce((n, p) => n + star[p], 0);
+    // Star power a side gets back for each bit it gives (Infinity when it gives none).
+    const ratio = (gives, gets) => { const out = starOf(gives); return out ? starOf(gets) / out : Infinity; };
 
     // Puts player p in a starting spot if he fits, moving others around if needed.
     function place(p) {
@@ -139,18 +149,20 @@
       const ra = after(A, give, get, dropsA), rb = after(B, get, give, dropsB);
       if (ra.error || rb.error) return { error: ra.error || rb.error, team: ra.error ? a : b };
       const [ta, la] = sim(ra.active, ra.ir), [tb, lb] = sim(rb.active, rb.ir);
+      const sa = ratio(give, get), sb = ratio(get, give);
       return {
-        a: { gain: ta - A.base, late: la - A.late, drops: ra.drops, open: ra.open, toIr: ra.toIr },
-        b: { gain: tb - B.base, late: lb - B.late, drops: rb.drops, open: rb.open, toIr: rb.toIr },
+        a: { gain: ta - A.base, late: la - A.late, drops: ra.drops, open: ra.open, toIr: ra.toIr, stars: sa, fair: sa >= FAIR },
+        b: { gain: tb - B.base, late: lb - B.late, drops: rb.drops, open: rb.open, toIr: rb.toIr, stars: sb, fair: sb >= FAIR },
       };
     }
 
-    // Trades between a and b, up to maxSide players a side, where both teams gain. There are far too
-    // many to try them all, so it starts from every one-for-one and keeps growing the most promising
-    // ones a player at a time: the ones that create the most points between the two teams, and the
-    // ones closest to being good for both.
+    // Trades between a and b, up to maxSide players a side, where both teams gain points and neither
+    // gives up much more star power than it gets. There are far too many to try them all, so it starts
+    // from every one-for-one and keeps growing the most promising ones a player at a time: the ones that
+    // create the most points between the two teams, the ones closest to being good for both, and the
+    // most even in star power.
     // `block` is a trading block, as in 2K: team a's side is exactly those players, and the offers are
-    // every package of b's, up to maxSide players, that b gains from.
+    // every package of b's, up to maxSide players, that b would take.
     function search(a, b, { want = null, block = null, maxSide = 4, beam = 12 } = {}) {
       const A = teams[a], B = teams[b];
       // Players a free agent beats change nothing in a trade, so they're left out of the search.
@@ -165,8 +177,8 @@
         checked++;
         const e = evaluate(a, b, give, get);
         if (e.error) return;
-        const s = { give, get, ga: e.a.gain, gb: e.b.gain };
-        if (s.gb > 0 && (block || s.ga > 0)) found.push(s);
+        const s = { give, get, ga: e.a.gain, gb: e.b.gain, fa: e.a.fair, fb: e.b.fair, even: Math.min(e.a.stars, e.b.stars) };
+        if (s.gb > 0 && s.fb && (block || (s.ga > 0 && s.fa))) found.push(s);
         near.push(s);
         into.push(s);
       }
@@ -178,8 +190,8 @@
           if (get.length < maxSide) for (let k = from; k < pool.length; k++) grow([...get, pool[k]], k + 1);
         };
         grow(want == null ? [] : [want], 0);
-        // For when no package helps them: the ones that come closest.
-        near.sort((x, y) => y.gb - x.gb);
+        // For when they'd take none: the ones that come closest, fair in star power first.
+        near.sort((x, y) => (y.fb - x.fb) || (y.gb - x.gb));
         return { found, near: near.slice(0, 10), checked };
       }
       let level = [];
@@ -187,15 +199,16 @@
       for (let size = 3; size <= 2 * maxSide && level.length; size++) {
         const bySum = [...level].sort((x, y) => (y.ga + y.gb) - (x.ga + x.gb)).slice(0, beam);
         const byMin = [...level].sort((x, y) => Math.min(y.ga, y.gb) - Math.min(x.ga, x.gb)).slice(0, beam);
+        const byStar = level.filter(s => s.ga > 0 && s.gb > 0).sort((x, y) => y.even - x.even).slice(0, beam);
         const next = [];
-        for (const s of new Set([...bySum, ...byMin])) {
+        for (const s of new Set([...bySum, ...byMin, ...byStar])) {
           if (s.give.length < maxSide) for (const x of mine) if (!s.give.includes(x)) attempt([...s.give, x], s.get, next);
           if (s.get.length < maxSide) for (const y of theirs) if (!s.get.includes(y)) attempt(s.give, [...s.get, y], next);
         }
         level = next;
       }
-      // For when nothing helps both: the trades that come closest.
-      near.sort((x, y) => Math.min(y.ga, y.gb) - Math.min(x.ga, x.gb));
+      // For when nothing works for both: the trades that come closest, fair in star power first.
+      near.sort((x, y) => ((y.fa && y.fb) - (x.fa && x.fb)) || (Math.min(y.ga, y.gb) - Math.min(x.ga, x.gb)));
       return { found, near: near.slice(0, 10), checked };
     }
 

@@ -76,7 +76,8 @@
     <div class="howto">
       <div><b>Points from here on</b><p>Every day left in the season, the best players with a game fill the starting spots (PG, SG, SF, PF, C, G, F and 3 UTIL), and each scores his expected points a game, the same number as the Expected column on Rankings. The trade's number is the team's total with the trade minus its total without it.</p></div>
       <div><b>Roster spots</b><p id="rules">A team that gets more players than it sends drops its least useful ones (you can change who). A team that sends more fills the open spots with free agents, the 5th best on down. Anyone a free agent would beat counts as already swapped out, so a trade gets no credit for a drop you could make anyway.</p></div>
-      <div><b>The finder</b><p>With players on your trading block, it tries every package each team could send back for exactly those players and lists the ones that team gains from, best for you first, like 2K's trade finder. With an empty block it looks for trades up to 4-for-4 where both teams gain. Those run into the millions, so it starts from every 1-for-1 and keeps adding players to the most promising ones.</p></div>
+      <div><b>Star power</b><p>Points aren't everything: no manager gives up one star for two good players who add up to the same points. So, as in 2K, each player also has star power, which grows much faster than his points above a free agent. A team only takes a deal that gives back at least 90% of the star power it gives up.</p></div>
+      <div><b>The finder</b><p>With players on your trading block, it tries every package each team could send back for exactly those players and lists the ones that team would take, best for you first, like 2K's trade finder. With an empty block it looks for trades up to 4-for-4 that both teams would take and gain from. Those run into the millions, so it starts from every 1-for-1 and keeps adding players to the most promising ones.</p></div>
       <div><b>What it leaves out</b><p>Rest days and new injuries: once he's healthy, a player is counted for every game his team has left. Injured players come back on ESPN's expected date; change it under the player if you know better. And it can't tell what a manager actually wants, so that part is up to you.</p></div>
     </div>
   </section>
@@ -258,6 +259,8 @@ function draw() {
   const word = g => g >= EVEN ? "Good" : g <= -EVEN ? "Bad" : "About even";
   const wa = word(r.a.gain), wb = word(r.b.gain);
   call.textContent = wa === wb ? `${wa} for both teams` : `${wa} for ${owner(state.a)}, ${wb.toLowerCase()} for ${owner(state.b)}`;
+  const no = [["a", r.a], ["b", r.b]].filter(([, x]) => !x.fair).map(([side]) => owner(state[side]));
+  if (no.length) call.textContent += `, but ${no.join(" and ")} would probably say no`;
   drawResult("a", r.a, get, give);
   drawResult("b", r.b, give, get);
   tally(r);
@@ -271,6 +274,7 @@ function drawResult(side, res, gets, gives) {
   const big = el("p", "big " + (res.gain >= EVEN ? "good" : res.gain <= -EVEN ? "bad" : ""), signed(res.gain));
   const sub = el("p", "vsub", `points from now to the end of the season · ${signed(res.gain / lg.weeks)} a week · ${signed(res.late)} in the playoffs`);
   box.append(head, big, sub);
+  if (!res.fair) box.append(el("p", "warn", "Gives up more star power than it gets back, so this team would probably say no."));
 
   const moves = el("ul", "moves");
   const row = (what, ...content) => { const li = el("li"); li.append(el("span", "what", what)); const body = el("div"); body.append(...content); li.append(body); moves.append(li); };
@@ -434,7 +438,9 @@ document.getElementById("find").addEventListener("click", () => {
       const extra = s => SIMPLER * (s.give.length + s.get.length - 2);
       const scored = (list, score) => list.map(s => ({ ...s, partner: r.partner, score: score(s) }));
       ideas.push(...scored(r.found, shopped.length ? s => s.ga - extra(s) : s => Math.min(s.ga, s.gb) - extra(s)));
-      near.push(...scored(r.near, shopped.length ? s => s.gb : s => Math.min(s.ga, s.gb) - extra(s)));
+      // Near misses that are fair in star power come first.
+      const fair = s => (shopped.length ? s.fb : s.fa && s.fb) ? 1e6 : 0;
+      near.push(...scored(r.near, shopped.length ? s => fair(s) + s.gb : s => fair(s) + Math.min(s.ga, s.gb) - extra(s)));
       if (done === partners.length) { searching = false; button.disabled = false; workers.forEach(x => x.terminate()); workers = []; }
       drawIdeas();
       status();
@@ -452,7 +458,10 @@ document.getElementById("find").addEventListener("click", () => {
 function pickIdeas() {
   const picked = [], per = {};
   const same = (x, y) => x.length === y.length && x.every(id => y.includes(id));
+  // The side's best player: trades whose best players match on both sides differ only by throw-ins.
+  const top = ids => ids.reduce((b, id) => lg.exp[lg.index.get(id)] > lg.exp[lg.index.get(b)] ? id : b);
   const alike = (small, big) => ((!shopped.length && same(small.give, big.give)) || same(small.get, big.get))
+    || (top(small.give) === top(big.give) && top(small.get) === top(big.get))
     || (small.give.every(x => big.give.includes(x)) && small.get.every(x => big.get.includes(x)));
   const pool = ideas.length || searching ? ideas : near;
   for (const s of [...pool].sort((x, y) => y.score - x.score)) {

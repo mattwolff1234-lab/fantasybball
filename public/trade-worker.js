@@ -11,7 +11,7 @@ onmessage = ({ data: m }) => {
     // The page only shows the best few, so there's no need to send thousands back. Offers for a
     // trading block go best for you first; other ideas best for both first.
     found.sort(block ? (x, y) => y.ga - x.ga : (x, y) => Math.min(y.ga, y.gb) - Math.min(x.ga, x.gb));
-    const send = list => list.map(s => ({ give: ids(s.give), get: ids(s.get), ga: s.ga, gb: s.gb }));
+    const send = list => list.map(s => ({ give: ids(s.give), get: ids(s.get), ga: s.ga, gb: s.gb, fa: s.fa, fb: s.fb }));
     postMessage({ partner: b, checked, found: send(found.slice(0, 150)), near: send(near) });
   }
 };

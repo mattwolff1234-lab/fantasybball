@@ -505,3 +505,4 @@ main.hub>section{padding-top:0}
 }
 .inums b.bad{color:var(--bad)}
 .verdict h3{color:var(--ink)}
+.vside .warn{margin-top:10px;padding:8px 10px;background:#2a1414;border-left:3px solid var(--bad);color:var(--soft);font-size:13px}
