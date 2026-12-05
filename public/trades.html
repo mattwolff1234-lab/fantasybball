@@ -47,6 +47,7 @@
     <div class="verdict" id="verdict" hidden>
       <h3 id="call"></h3>
       <div class="balance" id="balance"></div>
+      <div class="fixit" id="fixit" hidden></div>
       <div class="vsides"><div class="vside" id="va"></div><div class="vside" id="vb"></div></div>
       <div class="cta"><button class="btn solid" id="send">Send this trade</button><button class="btn" id="clear">Clear</button></div>
       <p class="sent" id="sent" hidden></p>
@@ -96,10 +97,17 @@ const PRESEASON_GAMES = 4;
 const OPENING = Date.UTC(2026, 9, 20); // ESPN's day 1
 // Below this many points either way, a trade barely changes anything for a team.
 const EVEN = 25;
+// In the analyzer it also grows with the team: under half a percent of what it was on track to
+// score is a few points a week, too little to call a trade good or bad.
+const even = side => Math.max(EVEN, 0.005 * lg.teams[state[side]].base);
+const tone = (side, g) => g >= even(side) ? "good" : g <= -even(side) ? "bad" : "";
 const IDEAS = 8;
 // The balance meter: how much more one team gains than the other, as a share of the points the two
 // teams were on track for. Inside LEVEL it's fair; at TILT the marker hits the end.
-const LEVEL = 0.01, TILT = 0.06;
+// Real trades are rarely dead even, so the fair zone is wide enough to hold most deals people would take.
+const LEVEL = 0.02, TILT = 0.08;
+const leanOf = r => (r.a.gain - r.b.gain) / ((lg.teams[state.a].base + lg.teams[state.b].base) / 2 || 1);
+const settled = r => Math.abs(leanOf(r)) < LEVEL && r.a.fair && r.b.fair;
 // Points a trade gives up in the finder's order for each player past a 1-for-1, so a simpler trade
 // beats a bigger one that is only a little better.
 const SIMPLER = 15;
@@ -257,18 +265,20 @@ function draw() {
       ? `${owner(r.team)} would end up with more than ${data.limits.C} centers outside IR, and none of them could be dropped to make it fit.`
       : `${owner(r.team)} couldn't fit everyone on the roster.`;
     document.getElementById("va").replaceChildren(); document.getElementById("vb").replaceChildren();
+    document.getElementById("balance").replaceChildren(); document.getElementById("fixit").hidden = true;
     tally(null);
     return;
   }
-  const word = g => g >= EVEN ? "Good" : g <= -EVEN ? "Bad" : "About even";
-  const wa = word(r.a.gain), wb = word(r.b.gain);
+  const word = (side, g) => ({ good: "Good", bad: "Bad", "": "About even" })[tone(side, g)];
+  const wa = word("a", r.a.gain), wb = word("b", r.b.gain);
   call.textContent = wa === wb ? `${wa} for both teams` : `${wa} for ${owner(state.a)}, ${wb.toLowerCase()} for ${owner(state.b)}`;
   const no = [["a", r.a], ["b", r.b]].filter(([, x]) => !x.fair).map(([side]) => owner(state[side]));
-  if (no.length) call.textContent += `, but ${no.join(" and ")} would probably say no`;
+  if (no.length) call.textContent += `, but ${no.join(" and ")} may want more back`;
   // Only so many players start each day, so players who don't fit a lineup's open nights, or who
   // force a drop, can cost both teams points.
   if (wa === "Bad" && wb === "Bad") call.textContent += `. Neither lineup has room for what it gets back: the new players' games fall on nights that are already full, or someone has to be dropped`;
   drawMeter(r);
+  drawFix(r, give, get, idx);
   drawResult("a", r.a, get, give);
   drawResult("b", r.b, give, get);
   tally(r);
@@ -278,10 +288,10 @@ function draw() {
 // the trade favors.
 function drawMeter(r) {
   const box = document.getElementById("balance"), A = lg.teams[state.a], B = lg.teams[state.b];
-  const lean = (r.a.gain - r.b.gain) / ((A.base + B.base) / 2 || 1);
+  const lean = leanOf(r);
   const pos = 50 - Math.max(-1, Math.min(1, lean / TILT)) * 50;
   const who = lean > 0 ? owner(state.a) : owner(state.b), size = Math.abs(lean);
-  const word = size < LEVEL ? "Fair" : size < TILT / 2 ? `Leans ${who}` : `Favors ${who}`;
+  const word = size < LEVEL ? "Fair deal" : size < TILT / 2 ? `Leans ${who}` : `Favors ${who}`;
   const end = side => { const e = el("span", "bal-end"); e.append(chip(state[side]), el("span", null, owner(state[side]))); return e; };
   const track = el("div", "bal-track"), mark = el("i", "bal-mark"), label = el("span", "bal-label", word);
   track.style.setProperty("--ta", teamColor(state.a));
@@ -295,15 +305,53 @@ function drawMeter(r) {
   box.setAttribute("aria-label", `Trade balance: ${word}`);
 }
 
+// When a trade leans one way, or one team gives up the best player, find the one-player change that
+// gets it closest to a deal both would take: the team that's ahead adds a player, or takes one fewer.
+function drawFix(r, give, get, idx) {
+  const box = document.getElementById("fixit");
+  box.hidden = true;
+  if (settled(r)) return;
+  const lean = leanOf(r);
+  // The team that should put more in: the one the trade favors, or, when the points are even, the
+  // one getting the most star power.
+  const h = Math.abs(lean) >= LEVEL ? (lean > 0 ? "a" : "b") : !r.a.fair ? "b" : "a";
+  const sides = { a: give, b: get }, other = h === "a" ? "b" : "a";
+  const tries = [];
+  for (const p of lg.teams[state[h]].all) if (!lg.below[p] && !sides[h].includes(p)) tries.push({ add: p, [h]: [...sides[h], p], [other]: sides[other] });
+  if (sides[other].length > 1) for (const p of sides[other]) tries.push({ cut: p, [h]: sides[h], [other]: sides[other].filter(x => x !== p) });
+  const rank = x => [Math.abs(leanOf(x.r)) < LEVEL, x.r.a.fair && x.r.b.fair, Math.min(x.r.a.gain, x.r.b.gain)];
+  const better = (x, y) => { const p = rank(x), q = rank(y); for (let k = 0; k < 3; k++) if (p[k] !== q[k]) return p[k] > q[k]; return false; };
+  let best = null;
+  for (const t of tries) {
+    t.r = lg.evaluate(state.a, state.b, t.a, t.b, idx(state.drops.a), idx(state.drops.b));
+    if (t.r.error) continue;
+    if (!best || better(t, best)) best = t;
+  }
+  // Only worth showing if it lands closer to a deal than what's there now.
+  if (!best || !(settled(best.r) || Math.abs(leanOf(best.r)) < Math.abs(lean) - LEVEL / 2 || (best.r.a.fair && best.r.b.fair && !(r.a.fair && r.b.fair)))) return;
+  const id = lg.players[best.add ?? best.cut].id, name = lg.players[best.add ?? best.cut].name;
+  const text = best.add != null
+    ? `To get it done, ${owner(state[h])} adds ${name}`
+    : `To get it done, ${owner(state[h])} sends ${name} back out of the deal`;
+  const go = el("button", "btn", "Try it");
+  go.type = "button";
+  go.addEventListener("click", () => {
+    best.add != null ? state.picked.add(id) : state.picked.delete(id);
+    draw();
+  });
+  box.replaceChildren(el("p", null, text + (settled(best.r) ? ", and it's a fair deal." : ", and it gets a lot closer.")), go);
+  box.hidden = false;
+}
+
 function drawResult(side, res, gets, gives) {
   const box = document.getElementById("v" + side), id = state[side], t = lg.teams[id];
   box.replaceChildren();
   box.style.setProperty("--team", teamColor(id));
   const head = el("p", "vhead"); head.append(chip(id), owner(id));
-  const big = el("p", "big " + (res.gain >= EVEN ? "good" : res.gain <= -EVEN ? "bad" : ""), signed(res.gain));
+  const big = el("p", "big " + tone(side, res.gain), signed(res.gain));
   const sub = el("p", "vsub", `points from now to the end of the season · ${signed(res.gain / lg.weeks)} a week · ${signed(res.late)} in the playoffs`);
   box.append(head, big, sub);
-  if (!res.fair) box.append(el("p", "warn", "Gives up more star power than it gets back, so this team would probably say no."));
+  if (!res.fair) box.append(el("p", "warn", "Gives up the best player in the deal, so this team may want a little more back."));
 
   const moves = el("ul", "moves");
   const row = (what, ...content) => { const li = el("li"); li.append(el("span", "what", what)); const body = el("div"); body.append(...content); li.append(body); moves.append(li); };
@@ -363,7 +411,7 @@ function tally(r) {
   tallyBar.replaceChildren();
   for (const [side, res] of [["a", r.a], ["b", r.b]]) {
     const s = el("span");
-    s.append(chip(state[side]), owner(state[side]) + " ", el("b", res.gain >= EVEN ? "good" : res.gain <= -EVEN ? "bad" : "", signed(res.gain)));
+    s.append(chip(state[side]), owner(state[side]) + " ", el("b", tone(side, res.gain), signed(res.gain)));
     tallyBar.append(s);
   }
   away();

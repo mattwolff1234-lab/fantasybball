@@ -462,6 +462,9 @@ main.hub>section{padding-top:0}
 .bal-zone{position:absolute;top:-4px;bottom:-4px;left:calc(50% - var(--fair));right:calc(50% - var(--fair));background:rgba(61,220,132,.22);border-inline:2px solid var(--good)}
 .bal-mark{position:absolute;top:-8px;width:4px;height:26px;background:var(--ink);transform:translateX(-50%);box-shadow:0 0 0 2px var(--bg);transition:left .3s}
 .bal-label{position:absolute;top:24px;transform:translateX(-50%);white-space:nowrap;font:600 12px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--ink);transition:left .3s}
+.fixit{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 16px;background:var(--panel);border-left:3px solid var(--good);font-size:14px;color:var(--soft)}
+.fixit .btn{padding:10px 14px;font-size:13px}
+.fixit[hidden]{display:none}
 .vsides{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .vside{background:var(--panel);border-top:4px solid var(--team,var(--line2));padding:18px 20px;min-width:0}
 .vhead{display:flex;align-items:center;gap:8px;font:600 15px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase}
@@ -515,4 +518,4 @@ main.hub>section{padding-top:0}
 }
 .inums b.bad{color:var(--bad)}
 .verdict h3{color:var(--ink)}
-.vside .warn{margin-top:10px;padding:8px 10px;background:#2a1414;border-left:3px solid var(--bad);color:var(--soft);font-size:13px}
+.vside .warn{margin-top:10px;padding:8px 10px;background:#26210f;border-left:3px solid var(--gold);color:var(--soft);font-size:13px}
