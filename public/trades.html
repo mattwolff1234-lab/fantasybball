@@ -346,9 +346,7 @@ function drawResult(side, res, gets, gives) {
   box.replaceChildren();
   box.style.setProperty("--team", teamColor(id));
   const head = el("p", "vhead"); head.append(chip(id), owner(id));
-  const big = el("p", "big " + tone(side, res.gain), signed(res.gain));
-  const sub = el("p", "vsub", `points from now to the end of the season · ${signed(res.gain / lg.weeks)} a week · ${signed(res.late)} in the playoffs`);
-  box.append(head, big, sub);
+  box.append(head);
   if (!res.fair) box.append(el("p", "warn", "Gives up the best player in the deal, so this team may want a little more back."));
 
   const moves = el("ul", "moves");
@@ -406,12 +404,8 @@ watch.observe(document.getElementById("verdict"));
 function tally(r) {
   tallyBar.hidden = !r;
   if (!r) return;
-  tallyBar.replaceChildren();
-  for (const [side, res] of [["a", r.a], ["b", r.b]]) {
-    const s = el("span");
-    s.append(chip(state[side]), owner(state[side]) + " ", el("b", tone(side, res.gain), signed(res.gain)));
-    tallyBar.append(s);
-  }
+  // The balance bar's call, for when the bar itself is off screen.
+  tallyBar.replaceChildren(el("span", null, document.querySelector(".bal-label")?.textContent || ""));
   away();
 }
 
