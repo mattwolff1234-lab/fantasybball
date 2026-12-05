@@ -46,6 +46,7 @@
     <p class="hint" id="hint" hidden>Tap at least one player on each team.</p>
     <div class="verdict" id="verdict" hidden>
       <h3 id="call"></h3>
+      <div class="balance" id="balance"></div>
       <div class="vsides"><div class="vside" id="va"></div><div class="vside" id="vb"></div></div>
       <div class="cta"><button class="btn solid" id="send">Send this trade</button><button class="btn" id="clear">Clear</button></div>
       <p class="sent" id="sent" hidden></p>
@@ -96,6 +97,9 @@ const OPENING = Date.UTC(2026, 9, 20); // ESPN's day 1
 // Below this many points either way, a trade barely changes anything for a team.
 const EVEN = 25;
 const IDEAS = 8;
+// The balance meter: how much more one team gains than the other, as a share of the points the two
+// teams were on track for. Inside LEVEL it's fair; at TILT the marker hits the end.
+const LEVEL = 0.01, TILT = 0.06;
 // Points a trade gives up in the finder's order for each player past a 1-for-1, so a simpler trade
 // beats a bigger one that is only a little better.
 const SIMPLER = 15;
@@ -264,9 +268,31 @@ function draw() {
   // Only so many players start each day, so players who don't fit a lineup's open nights, or who
   // force a drop, can cost both teams points.
   if (wa === "Bad" && wb === "Bad") call.textContent += `. Neither lineup has room for what it gets back: the new players' games fall on nights that are already full, or someone has to be dropped`;
+  drawMeter(r);
   drawResult("a", r.a, get, give);
   drawResult("b", r.b, give, get);
   tally(r);
+}
+
+// A line from one team to the other with a fair zone in the middle; the marker sits toward the team
+// the trade favors.
+function drawMeter(r) {
+  const box = document.getElementById("balance"), A = lg.teams[state.a], B = lg.teams[state.b];
+  const lean = (r.a.gain - r.b.gain) / ((A.base + B.base) / 2 || 1);
+  const pos = 50 - Math.max(-1, Math.min(1, lean / TILT)) * 50;
+  const who = lean > 0 ? owner(state.a) : owner(state.b), size = Math.abs(lean);
+  const word = size < LEVEL ? "Fair" : size < TILT / 2 ? `Leans ${who}` : `Favors ${who}`;
+  const end = side => { const e = el("span", "bal-end"); e.append(chip(state[side]), el("span", null, owner(state[side]))); return e; };
+  const track = el("div", "bal-track"), mark = el("i", "bal-mark"), label = el("span", "bal-label", word);
+  track.style.setProperty("--ta", teamColor(state.a));
+  track.style.setProperty("--tb", teamColor(state.b));
+  track.style.setProperty("--fair", `${LEVEL / TILT * 50}%`);
+  mark.style.left = pos + "%";
+  label.style.left = Math.max(12, Math.min(88, pos)) + "%";
+  track.append(el("i", "bal-zone"), mark, label);
+  box.replaceChildren(end("a"), track, end("b"));
+  box.setAttribute("role", "img");
+  box.setAttribute("aria-label", `Trade balance: ${word}`);
 }
 
 function drawResult(side, res, gets, gives) {

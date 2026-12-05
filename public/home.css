@@ -455,11 +455,18 @@ main.hub>section{padding-top:0}
 .hint{color:var(--muted);font-size:14px}
 .verdict{display:flex;flex-direction:column;gap:16px;scroll-margin-top:20px}
 .verdict h3{font:400 clamp(28px,4vw,40px)/1 var(--display);text-transform:uppercase;text-wrap:balance}
+.balance{display:grid;grid-template-columns:auto minmax(120px,1fr) auto;align-items:center;gap:14px;padding:6px 0 26px}
+.bal-end{display:flex;align-items:center;gap:6px;min-width:0;font:600 13px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.bal-end span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bal-track{position:relative;height:10px;background:linear-gradient(90deg,var(--ta),var(--line2) 35%,var(--line2) 65%,var(--tb))}
+.bal-zone{position:absolute;top:-4px;bottom:-4px;left:calc(50% - var(--fair));right:calc(50% - var(--fair));background:rgba(61,220,132,.22);border-inline:2px solid var(--good)}
+.bal-mark{position:absolute;top:-8px;width:4px;height:26px;background:var(--ink);transform:translateX(-50%);box-shadow:0 0 0 2px var(--bg);transition:left .3s}
+.bal-label{position:absolute;top:24px;transform:translateX(-50%);white-space:nowrap;font:600 12px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--ink);transition:left .3s}
 .vsides{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .vside{background:var(--panel);border-top:4px solid var(--team,var(--line2));padding:18px 20px;min-width:0}
 .vhead{display:flex;align-items:center;gap:8px;font:600 15px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase}
 .chip{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
-.big{margin-top:12px;font:400 64px/.9 var(--display);color:var(--soft)}
+.big{margin-top:12px;font:400 40px/.9 var(--display);color:var(--soft)}
 .big.good{color:var(--good)}
 .big.bad{color:var(--bad)}
 .vsub{margin-top:8px;color:var(--soft);font-size:13px}
@@ -494,7 +501,10 @@ main.hub>section{padding-top:0}
 .tally.away{transform:translateY(110%)}
 @media (max-width:760px){
   .deal,.vsides{grid-template-columns:1fr}
-  .big{font-size:52px}
+  .big{font-size:36px}
+  .balance{grid-template-columns:1fr 1fr;gap:12px 10px}
+  .bal-track{grid-column:1/-1;grid-row:2}
+  .bal-end:last-child{justify-content:flex-end}
 }
 @media (max-width:420px){
   .pl{grid-template-columns:36px minmax(0,1fr) 46px 40px;gap:8px}
