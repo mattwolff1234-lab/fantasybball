@@ -162,7 +162,7 @@
     // create the most points between the two teams, the ones closest to being good for both, and the
     // most even in star power.
     // `block` is a trading block, as in 2K: team a's side is exactly those players, and the offers are
-    // every package of b's, up to maxSide players, that b would take.
+    // every package of b's, up to maxSide players, that b would take and a gains from.
     function search(a, b, { want = null, block = null, maxSide = 4, beam = 12 } = {}) {
       const A = teams[a], B = teams[b];
       // Players a free agent beats change nothing in a trade, so they're left out of the search.
@@ -178,9 +178,11 @@
         const e = evaluate(a, b, give, get);
         if (e.error) return;
         const s = { give, get, ga: e.a.gain, gb: e.b.gain, fa: e.a.fair, fb: e.b.fair, even: Math.min(e.a.stars, e.b.stars) };
-        if (s.gb > 0 && s.fb && (block || (s.ga > 0 && s.fa))) found.push(s);
-        // A trade that costs both teams points is never close to working, however small the losses.
-        if (s.ga > 0 || s.gb > 0) near.push(s);
+        // The finder searches for team a, so a trade only counts if a comes out ahead. Offers for a
+        // block skip a's star power check: a chose to shop those players.
+        if (s.ga > 0 && s.gb > 0 && s.fb && (block || s.fa)) found.push(s);
+        // The near misses are ones a gains from that b would still need talking into.
+        else if (s.ga > 0) near.push(s);
         into.push(s);
       }
       if (block) {

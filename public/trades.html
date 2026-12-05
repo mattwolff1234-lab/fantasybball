@@ -498,8 +498,8 @@ document.getElementById("find").addEventListener("click", () => {
   const status = () => progress.textContent = done < partners.length
     ? `Searching · ${fmt(checked)} trades checked · ${done} of ${partners.length} team${partners.length > 1 ? "s" : ""} done`
     : shopped.length
-      ? ideas.length ? `Checked ${fmt(checked)} packages. Offers for ${who}, best for you first.` : `Checked ${fmt(checked)} packages and no team gains from any of them for ${who}.${near.length ? " These come closest." : ""}`
-      : ideas.length ? `Checked ${fmt(checked)} trades. These help both teams the most.` : `Checked ${fmt(checked)} trades and none helped both teams.${near.length ? " These come closest;" : ""} Try a different player or bigger trades.`;
+      ? ideas.length ? `Checked ${fmt(checked)} packages. Offers for ${who} that help you and the other team, best for you first.` : `Checked ${fmt(checked)} packages and none for ${who} help both you and the other team.${near.length ? " These help you, but the other team would need convincing." : " Your players may be worth more to you than to anyone else."}`
+      : ideas.length ? `Checked ${fmt(checked)} trades. These help both teams the most.` : `Checked ${fmt(checked)} trades and none helped both teams.${near.length ? " These help you, but the other team would need convincing." : ""} Try a different player or bigger trades.`;
   progress.hidden = false;
   button.disabled = true;
   status();
