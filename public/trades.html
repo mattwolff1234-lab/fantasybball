@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Trades · Fantasy Hoops</title>
-<meta name="description" content="Try any trade and see what it does to both teams for the rest of the season, or let the finder look for trades that help both sides.">
+<meta name="description" content="Build any trade and see who it favors, or let the finder look for trades that help your team.">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="/home.css">
+<link rel="stylesheet" href="/trades.css">
 </head>
 <body>
 <div class="ticker" id="ticker" hidden></div>
@@ -28,34 +29,49 @@
   </nav>
 </header>
 
-<section class="hero small">
-  <p class="eyebrow">Trade machine</p>
-  <h1>Trades</h1>
-  <p class="lede">Try any trade and see what it does to both teams from now to the end of the season, or let the finder look for trades that help both sides.</p>
-  <p class="deadline" id="deadline" hidden></p>
-</section>
+<main class="tm-page">
+  <div class="tm-top">
+    <h1>Trades</h1>
+    <p class="deadline" id="deadline" hidden></p>
+  </div>
+  <div class="tm-tabs" role="tablist" aria-label="Trade tools">
+    <button type="button" role="tab" id="tab-machine" aria-controls="machine" aria-selected="true">Trade machine</button>
+    <button type="button" role="tab" id="tab-finder" aria-controls="finder" aria-selected="false">Trade finder</button>
+  </div>
+  <p class="hub-msg" id="msg">Loading rosters from ESPN</p>
 
-<main>
-  <section id="machine">
-    <div class="head"><h2>Analyzer</h2><p>Pick two teams, then tap the players in the trade</p></div>
-    <p class="hub-msg" id="msg">Loading rosters from ESPN</p>
-    <div class="deal" id="deal" hidden>
-      <div class="tside" data-side="a"><select aria-label="First team"></select><ol class="plist"></ol></div>
-      <div class="tside" data-side="b"><select aria-label="Second team"></select><ol class="plist"></ol></div>
+  <section id="machine" role="tabpanel" aria-labelledby="tab-machine" hidden>
+    <div class="tm-side" data-side="a">
+      <div class="tm-head"><i class="chip"></i><b class="tm-name"></b><span>gets</span><select aria-label="First team"></select></div>
+      <div class="tm-search">
+        <input type="search" placeholder="Add a player" autocomplete="off" spellcheck="false" aria-label="Add a player">
+        <ul class="tm-results" hidden></ul>
+      </div>
+      <ul class="tm-picked"></ul>
     </div>
-    <p class="hint" id="hint" hidden>Tap at least one player on each team.</p>
-    <div class="verdict" id="verdict" hidden>
-      <h3 id="call"></h3>
-      <div class="balance" id="balance"></div>
-      <div class="fixit" id="fixit" hidden></div>
-      <div class="vsides"><div class="vside" id="va"></div><div class="vside" id="vb"></div></div>
-      <div class="cta"><button class="btn solid" id="send">Send this trade</button><button class="btn" id="clear">Clear</button></div>
+    <div class="tm-side" data-side="b">
+      <div class="tm-head"><i class="chip"></i><b class="tm-name"></b><span>gets</span><select aria-label="Second team"></select></div>
+      <div class="tm-search">
+        <input type="search" placeholder="Add a player" autocomplete="off" spellcheck="false" aria-label="Add a player">
+        <ul class="tm-results" hidden></ul>
+      </div>
+      <ul class="tm-picked"></ul>
+    </div>
+
+    <div class="tm-result" id="verdict" hidden>
+      <p class="tm-call" id="call"></p>
+      <p class="tm-sub" id="callSub"></p>
+      <div class="tm-bar" id="bar"></div>
+      <p class="tm-note" id="note" hidden></p>
+      <div class="tm-even" id="even" hidden><h3 id="evenHead"></h3><ul></ul></div>
+      <div class="tm-moves" id="moves" hidden></div>
+      <div class="tm-actions"><button class="btn solid" id="send" type="button">Send this trade</button><button class="btn" id="clear" type="button">Clear</button></div>
       <p class="sent" id="sent" hidden></p>
     </div>
   </section>
 
-  <section id="finder" hidden>
-    <div class="head"><h2>Trade finder</h2><p>Shop your players for offers, or find trades that help both teams</p></div>
+  <section id="finder" role="tabpanel" aria-labelledby="tab-finder" hidden>
+    <p class="tm-intro">Shop your players for offers, or find trades that help your team.</p>
     <div class="filters">
       <select id="me" aria-label="Your team"><option value="">Pick your team</option></select>
       <select id="want" aria-label="A player you want"><option value="">Any player</option></select>
@@ -73,19 +89,19 @@
     <div><button class="btn" id="moreIdeas" hidden>Show more</button></div>
   </section>
 
-  <section>
-    <div class="head"><h2>How it works</h2></div>
+  <details class="tm-how">
+    <summary>How it works</summary>
     <div class="howto">
-      <div><b>Points from here on</b><p>Every day left in the season, the best players with a game fill the starting spots (PG, SG, SF, PF, C, G, F and 3 UTIL), and each scores his expected points a game, the same number as the Expected column on Rankings. The trade's number is the team's total with the trade minus its total without it.</p></div>
+      <div><b>Points from here on</b><p>Every day left in the season, the best players with a game fill the starting spots (PG, SG, SF, PF, C, G, F and 3 UTIL), and each scores his expected points a game, the same number as the Expected column on Rankings. The bar compares how many points each team gains from the trade, as a share of what the two teams were on track to score.</p></div>
       <div><b>Roster spots</b><p id="rules">A team that gets more players than it sends drops its least useful ones (you can change who). A team that sends more fills the open spots with free agents, the 5th best on down. Anyone a free agent would beat counts as already swapped out, so a trade gets no credit for a drop you could make anyway.</p></div>
       <div><b>Star power</b><p>Points aren't everything: no manager gives up one star for two good players who add up to the same points. So, as in 2K, each player also has star power, which grows much faster than his points above a free agent. A team only takes a deal that gives back at least 90% of the star power it gives up.</p></div>
-      <div><b>The finder</b><p>With players on your trading block, it tries every package each team could send back for exactly those players and lists the ones that team would take, best for you first, like 2K's trade finder. With an empty block it looks for trades up to 4-for-4 that both teams would take and gain from. Those run into the millions, so it starts from every 1-for-1 and keeps adding players to the most promising ones.</p></div>
+      <div><b>The finder</b><p>With players on your trading block, it tries every package each team could send back for exactly those players and lists the ones that help you and that team would take. With an empty block it looks for trades up to 4-for-4 that both teams gain from. Those run into the millions, so it starts from every 1-for-1 and keeps adding players to the most promising ones.</p></div>
       <div><b>What it leaves out</b><p>Rest days and new injuries: once he's healthy, a player is counted for every game his team has left. Injured players come back on ESPN's expected date; change it under the player if you know better. And it can't tell what a manager actually wants, so that part is up to you.</p></div>
     </div>
-  </section>
+  </details>
 </main>
 
-<a class="tally" id="tally" href="#verdict" hidden></a>
+<a class="tm-tally" id="tally" href="#verdict" hidden></a>
 
 <footer><span>fantasyhoops.fun · 2026-27</span><nav aria-label="Archive"><span>Archive</span><a href="/guide.html">Draft guide</a><a href="/draft.html">Draft board</a><a href="/results.html">Draft results</a><a href="/schedule.html">Draft scheduling</a></nav></footer>
 
@@ -93,35 +109,36 @@
 <script src="/trade-model.js"></script>
 <script>
 const OPENING = Date.UTC(2026, 9, 20); // ESPN's day 1
-// Below this many points either way, a trade barely changes anything for a team.
-const EVEN = 25;
-// In the analyzer it also grows with the team: under half a percent of what it was on track to
-// score is a few points a week, too little to call a trade good or bad.
-const even = side => Math.max(EVEN, 0.005 * lg.teams[state[side]].base);
-const tone = (side, g) => g >= even(side) ? "good" : g <= -even(side) ? "bad" : "";
-const IDEAS = 8;
-// The balance meter: how much more one team gains than the other, as a share of the points the two
-// teams were on track for. Inside LEVEL it's fair; at TILT the marker hits the end.
-// Real trades are rarely dead even, so the fair zone is wide enough to hold most deals people would take.
+// The bar: how much more one team gains than the other, as a share of the points the two teams were
+// on track for. Inside LEVEL it's fair; at TILT the marker hits the end. Real trades are rarely dead
+// even, so the fair zone is wide enough to hold most deals people would take.
 const LEVEL = 0.02, TILT = 0.08;
-const leanOf = r => (r.a.gain - r.b.gain) / ((lg.teams[state.a].base + lg.teams[state.b].base) / 2 || 1);
-const settled = r => Math.abs(leanOf(r)) < LEVEL && r.a.fair && r.b.fair;
+// Below this many points, or half a percent of what a team was on track to score if that's more, a
+// trade barely changes anything for a team.
+const EVEN = 25;
+const IDEAS = 8;
 // Points a trade gives up in the finder's order for each player past a 1-for-1, so a simpler trade
 // beats a bigger one that is only a little better.
 const SIMPLER = 15;
+// Players listed to even out a trade.
+const EVEN_OUT = 4;
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const dayDate = day => new Date(OPENING + (day - 1) * 864e5).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
 const signed = n => (Math.round(n) >= 0 ? "+" : "−") + fmt(Math.abs(Math.round(n)));
 const photo = id => { const img = el("img"); img.src = `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${id}.png&w=104&h=76`; img.alt = ""; img.loading = "lazy"; img.onerror = () => img.style.visibility = "hidden"; return img; };
 const chip = id => { const i = el("i", "chip"); i.style.background = teamColor(id); return i; };
+const plain = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 let data = null, lg = null, gone = new Set();
 // Injury settings from the page: player id -> "now", "w1".."w8" or "season". Left out: ESPN's date.
 const injury = {};
+// a and b are fantasy team ids (b is null until it's picked); picked holds the player ids in the trade.
 const state = { a: null, b: null, picked: new Set(), drops: { a: [], b: [] } };
 const owner = id => data.teams.find(t => t.id === id)?.owner || `Team ${id}`;
 const player = id => lg.players[lg.index.get(id)];
+const other = side => side === "a" ? "b" : "a";
+const sideBox = side => document.querySelector(`.tm-side[data-side="${side}"]`);
 
 function outDays() {
   const out = {};
@@ -148,33 +165,44 @@ Promise.all([
 
   if (tr.deadline) {
     const d = document.getElementById("deadline");
-    d.textContent = Date.now() > tr.deadline ? "The trade deadline has passed, so this is just for fun now."
-      : "Trade deadline: " + new Date(tr.deadline).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET";
+    d.textContent = Date.now() > tr.deadline ? "The deadline has passed, so this is just for fun now."
+      : "Deadline " + new Date(tr.deadline).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET";
     d.hidden = false;
   }
   if (tr.limits.C) document.getElementById("rules").textContent += ` ESPN lets a team keep at most ${tr.limits.C} centers outside IR, so a team that would go over drops a center.`;
 
   const sorted = [...data.teams].sort((x, y) => x.owner.localeCompare(y.owner));
-  const label = t => t.owner + (gone.has(t.id) ? " (knocked out)" : t.locked ? " (locked)" : "");
-  document.querySelectorAll(".tside select").forEach(s => sorted.forEach(t => s.append(new Option(label(t), t.id))));
+  const label = t => t.owner + (gone.has(t.id) ? " (out)" : t.locked ? " (locked)" : "");
+  const [selA, selB] = document.querySelectorAll(".tm-head select");
+  selB.append(new Option("Pick a team", ""));
+  for (const t of sorted) { selA.append(new Option(label(t), t.id)); selB.append(new Option(label(t), t.id)); }
   const me = document.getElementById("me");
   sorted.forEach(t => me.append(new Option(label(t), t.id)));
 
   readLink();
-  if (state.a == null) {
-    const mine = Number(localStorage.getItem("fh-team")) || null;
-    state.a = data.teams.some(t => t.id === mine) ? mine : sorted[0].id;
-    state.b = sorted.find(t => t.id !== state.a).id;
-  }
-  if (localStorage.getItem("fh-team") && data.teams.some(t => t.id === Number(localStorage.getItem("fh-team")))) me.value = localStorage.getItem("fh-team");
+  const mine = Number(localStorage.getItem("fh-team")) || null;
+  if (state.a == null) state.a = data.teams.some(t => t.id === mine) ? mine : sorted[0].id;
+  if (data.teams.some(t => t.id === mine)) me.value = mine;
   msg.remove();
-  document.getElementById("deal").hidden = false;
-  document.getElementById("finder").hidden = false;
+  showTab(location.hash === "#finder" ? "finder" : "machine");
   draw();
   finderTeam();
 });
 
-// ---- The analyzer ----
+// ---- Tabs ----
+
+function showTab(name) {
+  for (const t of ["machine", "finder"]) {
+    document.getElementById(t).hidden = t !== name;
+    document.getElementById("tab-" + t).setAttribute("aria-selected", t === name);
+  }
+  if (name === "finder") { history.replaceState(null, "", "#finder"); tally(null); }
+  else draw();
+}
+document.getElementById("tab-machine").addEventListener("click", () => showTab("machine"));
+document.getElementById("tab-finder").addEventListener("click", () => showTab("finder"));
+
+// ---- The trade machine ----
 
 function readLink() {
   const q = new URLSearchParams(location.hash.slice(1));
@@ -201,7 +229,7 @@ function writeLink() {
   return location.href;
 }
 
-function hurtNote(p, i) {
+function hurtNote(p) {
   const set = injury[p.id], hurt = data.injuries[p.id];
   if (set === "season") return "Out for the season";
   if (set === "now") return p.injury ? p.injury + ", counted as playing" : "";
@@ -212,215 +240,273 @@ function hurtNote(p, i) {
   return p.injury;
 }
 
-function drawSide(side) {
-  const box = document.querySelector(`.tside[data-side="${side}"]`);
-  box.querySelector("select").value = state[side];
-  const t = lg.teams[state[side]], list = box.querySelector(".plist");
+// The players a side can add: the other team's, or, before there is another team, anyone else's.
+function pool(side) {
+  const from = state[other(side)];
+  if (from != null) return lg.teams[from].all.map(i => [i, from]);
+  return data.teams.filter(t => t.id !== state[side]).flatMap(t => lg.teams[t.id].all.map(i => [i, t.id]));
+}
+
+// A player line: headshot, name, position and team, and his expected points a game.
+function playerLine(i, extra = []) {
+  const p = lg.players[i], who = el("span", "tm-who"), small = el("small", null, [p.pos.join(", ") || "–", p.team, ...extra].join(" · "));
+  const note = hurtNote(p);
+  if (note) small.append(el("em", null, " · " + note));
+  who.append(el("b", null, p.name), small);
+  const val = el("span", "tm-val", lg.exp[i].toFixed(1));
+  val.append(el("small", null, "a game"));
+  return [photo(p.id), who, val];
+}
+
+function showResults(side) {
+  const box = sideBox(side), input = box.querySelector("input"), list = box.querySelector(".tm-results");
+  const q = plain(input.value.trim()), open = state[other(side)] == null;
+  const rows = pool(side).filter(([i]) => !state.picked.has(lg.players[i].id) && (!q || plain(lg.players[i].name).includes(q)))
+    .sort((x, y) => lg.exp[y[0]] - lg.exp[x[0]]).slice(0, 40);
   list.replaceChildren();
-  const byExp = arr => [...arr].sort((x, y) => lg.exp[y] - lg.exp[x]);
-  for (const i of [...byExp(t.active), ...byExp(t.ir)]) {
-    const p = lg.players[i], li = el("li"), b = el("button", "pl");
+  for (const [i, t] of rows) {
+    const li = el("li"), b = el("button", "tm-row");
     b.type = "button";
-    b.setAttribute("aria-pressed", state.picked.has(p.id));
-    const who = el("span", "who"), sub = el("small", null, `${p.team} · ${p.pos.join(", ") || "–"}`);
-    if (t.ir.includes(i)) sub.append(el("span", "tag", "IR"));
-    const note = hurtNote(p, i);
-    if (note) sub.append(el("em", null, note));
-    who.append(el("b", null, p.name), sub);
-    const ppg = el("span", "num", lg.exp[i].toFixed(1)); ppg.append(el("small", null, "a game"));
-    const gp = el("span", "num", lg.games[i]); gp.append(el("small", null, "games"));
-    b.append(photo(p.id), who, ppg, gp);
+    b.append(...playerLine(i, open ? [owner(t)] : []));
     b.addEventListener("click", () => {
-      state.picked.has(p.id) ? state.picked.delete(p.id) : state.picked.add(p.id);
+      // Picking someone else's player before the other team is set makes his team the other side.
+      if (state[other(side)] == null) state[other(side)] = t;
+      state.picked.add(lg.players[i].id);
       state.drops = { a: [], b: [] };
+      input.value = "";
+      list.hidden = true;
+      input.blur();
       draw();
     });
     li.append(b);
     list.append(li);
   }
+  if (!rows.length) list.append(el("li", "tm-none", q ? "No players match" : "No players left"));
+  list.hidden = false;
+}
+
+document.querySelectorAll(".tm-side").forEach(box => {
+  const side = box.dataset.side, input = box.querySelector("input"), list = box.querySelector(".tm-results");
+  input.addEventListener("focus", () => showResults(side));
+  input.addEventListener("input", () => showResults(side));
+  input.addEventListener("keydown", e => {
+    if (e.key === "Escape") { list.hidden = true; input.blur(); }
+    if (e.key === "Enter") { e.preventDefault(); list.querySelector(".tm-row")?.click(); }
+  });
+  box.querySelector("select").addEventListener("change", e => {
+    const id = Number(e.target.value) || null;
+    if (id != null && id === state[other(side)]) state[other(side)] = state[side];
+    state[side] = id;
+    if (side === "a" && id != null) localStorage.setItem("fh-team", id);
+    const teams = [state.a, state.b].filter(t => t != null);
+    state.picked = new Set([...state.picked].filter(pid => teams.some(t => lg.teams[t].all.includes(lg.index.get(pid)))));
+    state.drops = { a: [], b: [] };
+    draw();
+  });
+});
+// A tap anywhere outside a search closes its list.
+document.addEventListener("pointerdown", e => {
+  document.querySelectorAll(".tm-search").forEach(s => { if (!s.contains(e.target)) s.querySelector(".tm-results").hidden = true; });
+});
+
+// The players a side gets (the other team's players in the trade), best first.
+const gets = side => state[other(side)] == null ? []
+  : lg.teams[state[other(side)]].all.filter(i => state.picked.has(lg.players[i].id)).sort((x, y) => lg.exp[y] - lg.exp[x]);
+
+function drawSide(side) {
+  const box = sideBox(side), id = state[side];
+  box.querySelector("select").value = id ?? "";
+  box.querySelector(".tm-name").textContent = id != null ? owner(id) : "Pick a team";
+  box.style.setProperty("--team", id != null ? teamColor(id) : "var(--line2)");
+  box.querySelector(".tm-head .chip").style.background = id != null ? teamColor(id) : "var(--line2)";
+  const list = box.querySelector(".tm-picked");
+  list.replaceChildren();
+  for (const i of gets(side)) {
+    const p = lg.players[i], li = el("li", "tm-pick");
+    li.style.setProperty("--from", teamColor(state[other(side)]));
+    const x = el("button", "tm-x", "✕");
+    x.type = "button";
+    x.setAttribute("aria-label", `Take ${p.name} out of the trade`);
+    x.addEventListener("click", () => { state.picked.delete(p.id); state.drops = { a: [], b: [] }; draw(); });
+    li.append(...playerLine(i), x);
+    // Injured players get a setting for when they're back.
+    if (p.injury || injury[p.id]) {
+      const pick = el("select", "tm-inj"), hurt = data.injuries[p.id];
+      pick.setAttribute("aria-label", `When ${p.name} plays`);
+      pick.append(new Option(hurt?.season ? "Out for the season (ESPN)" : hurt?.back > data.today ? `Back ${dayDate(hurt.back)} (ESPN)` : `${p.injury}, no date: counted as playing`, ""));
+      pick.append(new Option("Plays from now on", "now"));
+      for (const w of [1, 2, 3, 4, 6, 8]) pick.append(new Option(`Out ${w} week${w > 1 ? "s" : ""}`, "w" + w));
+      if (!hurt?.season) pick.append(new Option("Out for the season", "season"));
+      pick.value = injury[p.id] || "";
+      pick.addEventListener("change", () => {
+        if (pick.value) injury[p.id] = pick.value; else delete injury[p.id];
+        rebuild(); draw();
+      });
+      li.append(pick);
+    }
+    list.append(li);
+  }
+}
+
+const leanOf = r => (r.a.gain - r.b.gain) / ((lg.teams[state.a].base + lg.teams[state.b].base) / 2 || 1);
+const bothFair = r => r.a.fair && r.b.fair;
+const settled = r => Math.abs(leanOf(r)) < LEVEL && bothFair(r);
+const loses = (side, g) => g <= -Math.max(EVEN, 0.005 * lg.teams[state[side]].base);
+function callOf(r) {
+  const lean = leanOf(r), size = Math.abs(lean), who = owner(lean > 0 ? state.a : state.b);
+  // Even on points but one side gives up the best player: close, not done.
+  if (size < LEVEL) return bothFair(r) ? { word: "Fair trade", tone: "fair" } : { word: "Close", tone: "lean" };
+  return size < TILT / 2 ? { word: `Leans ${who}`, tone: "lean" } : { word: `Favors ${who}`, tone: "favor" };
 }
 
 function draw() {
   drawSide("a"); drawSide("b");
-  const ids = side => lg.teams[state[side]].all.filter(i => state.picked.has(lg.players[i].id));
-  const give = ids("a"), get = ids("b");
-  const verdict = document.getElementById("verdict"), hint = document.getElementById("hint");
+  const verdict = document.getElementById("verdict");
   document.getElementById("sent").hidden = true;
-  if (state.picked.size) writeLink(); else history.replaceState(null, "", location.pathname);
-  if (!give.length || !get.length) {
-    verdict.hidden = true;
-    hint.hidden = !state.picked.size;
-    tally(null);
-    return;
-  }
-  hint.hidden = true;
+  if (document.getElementById("machine").hidden) return;
+  if (state.b != null && state.picked.size) writeLink(); else history.replaceState(null, "", location.pathname);
+  const give = gets("b"), get = gets("a");
+  if (state.b == null || !give.length || !get.length) { verdict.hidden = true; tally(null); return; }
   verdict.hidden = false;
   const idx = list => list.map(id => lg.index.get(id)).filter(i => i != null);
   const r = lg.evaluate(state.a, state.b, give, get, idx(state.drops.a), idx(state.drops.b));
-  const call = document.getElementById("call");
+  const call = document.getElementById("call"), sub = document.getElementById("callSub"), note = document.getElementById("note");
+  note.hidden = true;
   if (r.error) {
-    call.textContent = r.error === "centers"
+    call.textContent = "Won't work";
+    call.className = "tm-call favor";
+    verdict.className = "tm-result favor";
+    sub.textContent = r.error === "centers"
       ? `${owner(r.team)} would end up with more than ${data.limits.C} centers outside IR, and none of them could be dropped to make it fit.`
       : `${owner(r.team)} couldn't fit everyone on the roster.`;
-    document.getElementById("va").replaceChildren(); document.getElementById("vb").replaceChildren();
-    document.getElementById("balance").replaceChildren(); document.getElementById("fixit").hidden = true;
+    document.getElementById("bar").replaceChildren();
+    document.getElementById("even").hidden = document.getElementById("moves").hidden = true;
     tally(null);
     return;
   }
-  const word = (side, g) => ({ good: "Good", bad: "Bad", "": "About even" })[tone(side, g)];
-  const wa = word("a", r.a.gain), wb = word("b", r.b.gain);
-  call.textContent = wa === wb ? `${wa} for both teams` : `${wa} for ${owner(state.a)}, ${wb.toLowerCase()} for ${owner(state.b)}`;
-  const no = [["a", r.a], ["b", r.b]].filter(([, x]) => !x.fair).map(([side]) => owner(state[side]));
-  if (no.length) call.textContent += `, but ${no.join(" and ")} may want more back`;
+  const c = callOf(r), lean = leanOf(r);
+  call.textContent = c.word;
+  call.className = "tm-call " + c.tone;
+  verdict.className = "tm-result " + c.tone;
+  const behind = owner(lean > 0 ? state.b : state.a), unfair = ["a", "b"].filter(s => !r[s].fair).map(s => owner(state[s]));
+  sub.textContent = c.word === "Close" ? `Even on points, but ${unfair.join(" and ")} gives up the best player in the deal`
+    : c.tone === "lean" ? `${behind} should get a little more back`
+    : c.tone === "favor" ? `${behind} needs a lot more coming back`
+    : "Both teams should take this one";
   // Only so many players start each day, so players who don't fit a lineup's open nights, or who
   // force a drop, can cost both teams points.
-  if (wa === "Bad" && wb === "Bad") call.textContent += `. Neither lineup has room for what it gets back: the new players' games fall on nights that are already full, or someone has to be dropped`;
-  drawMeter(r);
-  drawFix(r, give, get, idx);
-  drawResult("a", r.a, get, give);
-  drawResult("b", r.b, give, get);
-  tally(r);
+  if (loses("a", r.a.gain) && loses("b", r.b.gain)) {
+    note.textContent = "This costs both teams points: neither lineup has room for what it gets back, because the new players' games fall on nights that are already full or someone has to be dropped.";
+    note.hidden = false;
+  }
+  drawBar(r, c);
+  drawEven(r, give, get, idx);
+  drawMoves(r, give, get);
+  tally(c);
 }
 
 // A line from one team to the other with a fair zone in the middle; the marker sits toward the team
 // the trade favors.
-function drawMeter(r) {
-  const box = document.getElementById("balance"), A = lg.teams[state.a], B = lg.teams[state.b];
-  const lean = leanOf(r);
-  const pos = 50 - Math.max(-1, Math.min(1, lean / TILT)) * 50;
-  const who = lean > 0 ? owner(state.a) : owner(state.b), size = Math.abs(lean);
-  const word = size < LEVEL ? "Fair deal" : size < TILT / 2 ? `Leans ${who}` : `Favors ${who}`;
-  const end = side => { const e = el("span", "bal-end"); e.append(chip(state[side]), el("span", null, owner(state[side]))); return e; };
-  const track = el("div", "bal-track"), mark = el("i", "bal-mark"), label = el("span", "bal-label", word);
-  track.style.setProperty("--ta", teamColor(state.a));
-  track.style.setProperty("--tb", teamColor(state.b));
-  track.style.setProperty("--fair", `${LEVEL / TILT * 50}%`);
-  mark.style.left = pos + "%";
-  label.style.left = Math.max(12, Math.min(88, pos)) + "%";
-  track.append(el("i", "bal-zone"), mark, label);
-  box.replaceChildren(end("a"), track, end("b"));
-  box.setAttribute("role", "img");
-  box.setAttribute("aria-label", `Trade balance: ${word}`);
+function drawBar(r, c) {
+  const bar = document.getElementById("bar"), lean = leanOf(r);
+  bar.className = "tm-bar " + c.tone;
+  bar.style.setProperty("--fair", `${LEVEL / TILT * 50}%`);
+  const track = el("div", "tm-track"), mark = el("i", "tm-mark");
+  mark.style.setProperty("--pos", (0.5 - Math.max(-1, Math.min(1, lean / TILT)) / 2).toFixed(4));
+  track.append(el("i", "tm-zone"), mark);
+  const end = side => { const e = el("span", "tm-end"); e.append(chip(state[side]), el("span", null, owner(state[side]))); return e; };
+  const ends = el("div", "tm-ends");
+  ends.append(end("a"), end("b"));
+  bar.replaceChildren(el("span", "tm-fairtag", "Fair"), track, ends);
+  bar.setAttribute("role", "img");
+  bar.setAttribute("aria-label", `Trade balance: ${c.word}`);
 }
 
-// When a trade leans one way, or one team gives up the best player, find the one-player change that
-// gets it closest to a deal both would take: the team that's ahead adds a player, or takes one fewer.
-function drawFix(r, give, get, idx) {
-  const box = document.getElementById("fixit");
+// When a trade leans one way, or one team gives up the best player, list the players the team that's
+// ahead could add to get it closer to a deal both would take, best first.
+function drawEven(r, give, get, idx) {
+  const box = document.getElementById("even"), list = box.querySelector("ul");
   box.hidden = true;
   if (settled(r)) return;
   const lean = leanOf(r);
   // The team that should put more in: the one the trade favors, or, when the points are even, the
   // one getting the most star power.
   const h = Math.abs(lean) >= LEVEL ? (lean > 0 ? "a" : "b") : !r.a.fair ? "b" : "a";
-  const sides = { a: give, b: get }, other = h === "a" ? "b" : "a";
+  const sides = { a: give, b: get };
   const tries = [];
-  for (const p of lg.teams[state[h]].all) if (!lg.below[p] && !sides[h].includes(p)) tries.push({ add: p, [h]: [...sides[h], p], [other]: sides[other] });
-  if (sides[other].length > 1) for (const p of sides[other]) tries.push({ cut: p, [h]: sides[h], [other]: sides[other].filter(x => x !== p) });
-  const rank = x => [Math.abs(leanOf(x.r)) < LEVEL, x.r.a.fair && x.r.b.fair, Math.min(x.r.a.gain, x.r.b.gain)];
-  const better = (x, y) => { const p = rank(x), q = rank(y); for (let k = 0; k < 3; k++) if (p[k] !== q[k]) return p[k] > q[k]; return false; };
-  let best = null;
-  for (const t of tries) {
+  for (const p of lg.teams[state[h]].all) {
+    if (lg.below[p] || sides[h].includes(p)) continue;
+    const t = { add: p, [h]: [...sides[h], p], [other(h)]: sides[other(h)] };
     t.r = lg.evaluate(state.a, state.b, t.a, t.b, idx(state.drops.a), idx(state.drops.b));
-    if (t.r.error) continue;
-    if (!best || better(t, best)) best = t;
+    if (!t.r.error) tries.push(t);
   }
-  // Only worth showing if it lands closer to a deal than what's there now.
-  if (!best || !(settled(best.r) || Math.abs(leanOf(best.r)) < Math.abs(lean) - LEVEL / 2 || (best.r.a.fair && best.r.b.fair && !(r.a.fair && r.b.fair)))) return;
-  const id = lg.players[best.add ?? best.cut].id, name = lg.players[best.add ?? best.cut].name;
-  const text = best.add != null
-    ? `To get it done, ${owner(state[h])} adds ${name}`
-    : `To get it done, ${owner(state[h])} sends ${name} back out of the deal`;
-  const go = el("button", "btn", "Try it");
-  go.type = "button";
-  go.addEventListener("click", () => {
-    best.add != null ? state.picked.add(id) : state.picked.delete(id);
-    draw();
-  });
-  box.replaceChildren(el("p", null, text + (settled(best.r) ? ", and it's a fair deal." : ", and it gets a lot closer.")), go);
+  const rank = t => [settled(t.r), Math.abs(leanOf(t.r)) < LEVEL, bothFair(t.r), -Math.abs(leanOf(t.r))];
+  const cmp = (x, y) => { const p = rank(x), q = rank(y); for (let k = 0; k < p.length; k++) if (p[k] !== q[k]) return p[k] > q[k] ? -1 : 1; return 0; };
+  const top = tries.filter(t => settled(t.r) || Math.abs(leanOf(t.r)) < Math.abs(lean) - LEVEL / 2 || (bothFair(t.r) && !bothFair(r)))
+    .sort(cmp).slice(0, EVEN_OUT);
+  if (!top.length) return;
+  document.getElementById("evenHead").textContent = `To even it out, ${owner(state[h])} could add`;
+  list.replaceChildren();
+  for (const t of top) {
+    const li = el("li"), b = el("button", "tm-row tm-add"), after = callOf(t.r);
+    b.type = "button";
+    const [img, who] = playerLine(t.add);
+    const res = el("span", "tm-after " + after.tone, after.word);
+    b.append(img, who, res, el("span", "tm-plus", "+"));
+    b.setAttribute("aria-label", `Add ${lg.players[t.add].name}: ${res.textContent}`);
+    b.addEventListener("click", () => { state.picked.add(lg.players[t.add].id); state.drops = { a: [], b: [] }; draw(); });
+    li.append(b);
+    list.append(li);
+  }
   box.hidden = false;
 }
 
-function drawResult(side, res, gets, gives) {
-  const box = document.getElementById("v" + side), id = state[side], t = lg.teams[id];
-  box.replaceChildren();
-  box.style.setProperty("--team", teamColor(id));
-  const head = el("p", "vhead"); head.append(chip(id), owner(id));
-  box.append(head);
-  if (!res.fair) box.append(el("p", "warn", "Gives up the best player in the deal, so this team may want a little more back."));
-
-  const moves = el("ul", "moves");
-  const row = (what, ...content) => { const li = el("li"); li.append(el("span", "what", what)); const body = el("div"); body.append(...content); li.append(body); moves.append(li); };
-  for (const i of gets) {
-    const p = lg.players[i], line = el("div", "mv");
-    line.append(el("b", null, p.name), el("small", null, ` ${p.pos.join(", ")} · ${lg.exp[i].toFixed(1)} a game · ${lg.games[i]} games${res.toIr.includes(i) ? " · goes on IR" : ""}`));
-    const pick = el("select", "inj");
-    pick.setAttribute("aria-label", `When ${p.name} plays`);
-    const hurt = data.injuries[p.id];
-    const espn = hurt?.season ? "Out for the season (ESPN)" : hurt?.back > data.today ? `Back ${dayDate(hurt.back)} (ESPN)` : p.injury ? `${p.injury}, no date: counted as playing` : "Healthy";
-    pick.append(new Option(espn, ""));
-    if (p.injury) pick.append(new Option("Plays from now on", "now"));
-    for (const w of [1, 2, 3, 4, 6, 8]) pick.append(new Option(`Out ${w} week${w > 1 ? "s" : ""}`, "w" + w));
-    if (!hurt?.season) pick.append(new Option("Out for the season", "season"));
-    pick.value = injury[p.id] || "";
-    pick.addEventListener("change", () => {
-      if (pick.value) injury[p.id] = pick.value; else delete injury[p.id];
-      rebuild(); draw();
-    });
-    line.append(pick);
-    row("Gets", line);
-  }
-  row("Gives", gives.map(i => lg.players[i].name).join(", "));
-  if (res.drops.length) {
-    const can = t.order.filter(i => t.active.includes(i) && !gives.includes(i));
-    const wrap = el("div", "drops");
-    res.drops.forEach((d, k) => {
-      const s = el("select");
-      s.setAttribute("aria-label", "Player to drop");
-      can.forEach(i => s.append(new Option(lg.players[i].name, lg.players[i].id)));
-      s.value = lg.players[d].id;
-      s.addEventListener("change", () => {
-        const chosen = res.drops.map(x => lg.players[x].id);
-        chosen[k] = Number(s.value);
-        state.drops[side] = [...new Set(chosen)];
-        draw();
+// Who each team drops to make room, who goes on IR, and open spots for free agents.
+function drawMoves(r, give, get) {
+  const box = document.getElementById("moves");
+  box.replaceChildren(el("h3", null, "Roster moves"));
+  for (const side of ["a", "b"]) {
+    const res = r[side], t = lg.teams[state[side]], gives = side === "a" ? give : get, name = owner(state[side]);
+    if (res.drops.length) {
+      const line = el("p", null, `${name} drops`);
+      const can = t.order.filter(i => t.active.includes(i) && !gives.includes(i));
+      res.drops.forEach((d, k) => {
+        const s = el("select");
+        s.setAttribute("aria-label", `Player ${name} drops`);
+        can.forEach(i => s.append(new Option(lg.players[i].name, lg.players[i].id)));
+        s.value = lg.players[d].id;
+        s.addEventListener("change", () => {
+          const chosen = res.drops.map(x => lg.players[x].id);
+          chosen[k] = Number(s.value);
+          state.drops[side] = [...new Set(chosen)];
+          draw();
+        });
+        line.append(s);
       });
-      wrap.append(s);
-    });
-    row(res.drops.length > 1 ? `Drops ${res.drops.length}` : "Drops", wrap);
+      box.append(line);
+    }
+    if (res.toIr.length) box.append(el("p", null, `${res.toIr.map(i => lg.players[i].name).join(" and ")} ${res.toIr.length > 1 ? "go" : "goes"} on ${name}'s IR`));
+    if (res.open > 0) box.append(el("p", null, `${name} opens ${res.open} roster spot${res.open > 1 ? "s" : ""} for a free agent`));
   }
-  if (res.open > 0) row("Free agents", `Opens ${res.open} roster spot${res.open > 1 ? "s" : ""} for a free agent pickup`);
-  box.append(moves);
+  box.hidden = box.children.length === 1;
 }
 
-// A small bar along the bottom with both numbers, for when the result is off screen on a phone
-// while players are being picked.
+// A bar along the bottom with the call, for when the result is off screen on a phone.
 const tallyBar = document.getElementById("tally");
-const seen = { deal: false, verdict: false };
-const away = () => tallyBar.classList.toggle("away", seen.verdict || !seen.deal);
-const watch = new IntersectionObserver(list => { for (const e of list) seen[e.target.id] = e.isIntersecting; away(); });
-watch.observe(document.getElementById("deal"));
-watch.observe(document.getElementById("verdict"));
-function tally(r) {
-  tallyBar.hidden = !r;
-  if (!r) return;
-  // The balance bar's call, for when the bar itself is off screen.
-  tallyBar.replaceChildren(el("span", null, document.querySelector(".bal-label")?.textContent || ""));
-  away();
+let resultSeen = false;
+new IntersectionObserver(list => { resultSeen = list[0].isIntersecting; tallyBar.classList.toggle("away", resultSeen); })
+  .observe(document.getElementById("verdict"));
+function tally(c) {
+  tallyBar.hidden = !c;
+  if (!c) return;
+  tallyBar.textContent = c.word;
+  tallyBar.className = "tm-tally " + c.tone + (resultSeen ? " away" : "");
 }
 
-document.querySelectorAll(".tside select").forEach(s => s.addEventListener("change", () => {
-  const side = s.closest(".tside").dataset.side, other = side === "a" ? "b" : "a", id = Number(s.value);
-  if (id === state[other]) state[other] = state[side];
-  state[side] = id;
-  state.picked = new Set([...state.picked].filter(pid => [state.a, state.b].some(t => lg.teams[t].all.includes(lg.index.get(pid)))));
-  state.drops = { a: [], b: [] };
-  draw();
-}));
 document.getElementById("clear").addEventListener("click", () => { state.picked.clear(); state.drops = { a: [], b: [] }; draw(); });
 document.getElementById("send").addEventListener("click", async () => {
-  const url = writeLink(), names = side => lg.teams[state[side]].all.filter(i => state.picked.has(lg.players[i].id)).map(i => lg.players[i].name).join(" + ");
-  const text = `Trade idea: ${owner(state.a)} gives ${names("a")}, ${owner(state.b)} gives ${names("b")}.`;
+  const url = writeLink(), names = list => list.map(i => lg.players[i].name).join(" + ");
+  const text = `Trade idea: ${owner(state.a)} gives ${names(gets("b"))}, ${owner(state.b)} gives ${names(gets("a"))}.`;
   const sent = document.getElementById("sent");
   try {
     if (navigator.share && matchMedia("(pointer:coarse)").matches) { await navigator.share({ title: "Trade idea", text, url }); return; }
@@ -558,14 +644,14 @@ function drawIdeas() {
     top.append(with_, nums);
     const give = el("p", "iline"); give.append(el("span", "what", "You give"), names(s.give));
     const get = el("p", "iline"); get.append(el("span", "what", "You get"), names(s.get));
-    const open = el("button", "btn", "Open in analyzer");
+    const open = el("button", "btn", "Open in trade machine");
     open.type = "button";
     open.addEventListener("click", () => {
       state.a = me; state.b = s.partner;
       state.picked = new Set([...s.give, ...s.get]);
       state.drops = { a: [], b: [] };
-      draw();
-      document.getElementById("machine").scrollIntoView();
+      showTab("machine");
+      window.scrollTo({ top: 0 });
     });
     li.append(top, give, get, open);
     list.append(li);
