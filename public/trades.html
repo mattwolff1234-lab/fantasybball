@@ -110,12 +110,13 @@
   </details>
 </main>
 
-<a class="tm-tally" id="tally" href="#verdict" hidden></a>
+<a class="tm-tally" id="tally" href="#verdict" aria-live="polite"><span class="tt-word"></span><span class="tt-bar" aria-hidden="true"><i class="tt-zone"></i><i class="tt-mark"></i></span></a>
 
 <footer><span>fantasyhoops.fun · 2026-27</span><nav aria-label="Archive"><span>Archive</span><a href="/guide.html">Draft guide</a><a href="/draft.html">Draft board</a><a href="/results.html">Draft results</a><a href="/schedule.html">Draft scheduling</a></nav></footer>
 
 <script src="/guide-data.js"></script>
 <script src="/trade-model.js"></script>
+<script src="/vendor/gsap-3.15.1.min.js"></script>
 <script>
 const OPENING = Date.UTC(2026, 9, 20); // ESPN's day 1
 // The bar: how much more one team gains than the other, as a share of the points the two teams were
@@ -136,7 +137,12 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const dayDate = day => new Date(OPENING + (day - 1) * 864e5).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
 const photo = id => { const img = el("img"); img.src = `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${id}.png&w=104&h=76`; img.alt = ""; img.loading = "lazy"; img.onerror = () => img.style.visibility = "hidden"; return img; };
 const chip = id => { const i = el("i", "chip"); i.style.background = teamColor(id); return i; };
-const plain = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+// Animations run on GSAP, and only for people who haven't asked their device for less motion.
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const moving = () => !!window.gsap && !still.matches;
+// Where a marker sits on its bar, 0 (all the way to team a) to 1 (team b).
+const posOf = lean => 0.5 - Math.max(-1, Math.min(1, lean / TILT)) / 2;
 
 let data = null, lg = null, gone = new Set();
 // Injury settings from the page: player id -> "now", "w1".."w8" or "season". Left out: ESPN's date.
@@ -412,17 +418,22 @@ function draw() {
   drawBar(r, c);
   drawEven(r, give, get, idx);
   drawMoves(r, give, get);
-  tally(c);
+  tally(c, posOf(lean));
 }
 
 // A line from one team to the other with a fair zone in the middle; the marker sits toward the team
 // the trade favors.
+let barPos = 0.5;
 function drawBar(r, c) {
   const bar = document.getElementById("bar"), lean = leanOf(r);
   bar.className = "tm-bar " + c.tone;
   bar.style.setProperty("--fair", `${LEVEL / TILT * 50}%`);
   const track = el("div", "tm-track"), mark = el("i", "tm-mark");
-  mark.style.setProperty("--pos", (0.5 - Math.max(-1, Math.min(1, lean / TILT)) / 2).toFixed(4));
+  // The marker springs from where it was to where the trade sits now.
+  const pos = posOf(lean);
+  if (moving()) gsap.fromTo(mark, { "--pos": barPos }, { "--pos": pos, duration: 0.8, ease: "elastic.out(1, 0.6)" });
+  else mark.style.setProperty("--pos", pos);
+  barPos = pos;
   track.append(el("i", "tm-zone"), mark);
   const end = side => { const e = el("span", "tm-end"); e.append(chip(state[side]), el("span", null, owner(state[side]))); return e; };
   const ends = el("div", "tm-ends");
@@ -502,16 +513,37 @@ function drawMoves(r, give, get) {
   box.hidden = box.children.length === 1;
 }
 
-// A bar along the bottom with the call, for when the result is off screen on a phone.
-const tallyBar = document.getElementById("tally");
-let resultSeen = false;
-new IntersectionObserver(list => { resultSeen = list[0].isIntersecting; tallyBar.classList.toggle("away", resultSeen); })
-  .observe(document.getElementById("verdict"));
-function tally(c) {
-  tallyBar.hidden = !c;
-  if (!c) return;
-  tallyBar.textContent = c.word;
-  tallyBar.className = "tm-tally " + c.tone + (resultSeen ? " away" : "");
+// A bar along the bottom with the call and a small copy of the balance bar, for when the result is
+// off screen on a phone. It slides up when there's a trade, hops each time a player goes in or out
+// while its marker springs to the new spot, and slides away when the result card is in view.
+const tallyBar = document.getElementById("tally"), tallyWord = tallyBar.querySelector(".tt-word"), tallyMark = tallyBar.querySelector(".tt-mark");
+tallyBar.querySelector(".tt-bar").style.setProperty("--fair", `${LEVEL / TILT * 50}%`);
+let resultSeen = false, tallyNow = null, tallyUp = false;
+if (window.gsap) gsap.set(tallyBar, { yPercent: 115, autoAlpha: 0 });
+new IntersectionObserver(list => { resultSeen = list[0].isIntersecting; placeTally(false); }).observe(document.getElementById("verdict"));
+function tally(c, pos = 0.5) {
+  const changed = !!c && (!tallyNow || tallyNow.c.word !== c.word || Math.abs(tallyNow.pos - pos) > 0.002);
+  tallyNow = c ? { c, pos } : null;
+  placeTally(changed);
+}
+function placeTally(changed) {
+  const up = !!tallyNow && !resultSeen && !document.getElementById("machine").hidden;
+  if (tallyNow) {
+    tallyWord.textContent = tallyNow.c.word;
+    tallyBar.className = "tm-tally " + tallyNow.c.tone;
+    if (moving()) gsap.to(tallyMark, { "--pos": tallyNow.pos, duration: 0.8, ease: "elastic.out(1, 0.6)", overwrite: true });
+    else tallyMark.style.setProperty("--pos", tallyNow.pos);
+  }
+  if (!window.gsap) { tallyBar.style.visibility = up ? "visible" : "hidden"; tallyUp = up; return; }
+  if (up !== tallyUp) {
+    tallyUp = up;
+    const to = up ? { yPercent: 0, autoAlpha: 1, duration: 0.5, ease: "back.out(1.7)" } : { yPercent: 115, autoAlpha: 0, duration: 0.3, ease: "power2.in" };
+    moving() ? gsap.to(tallyBar, { ...to, overwrite: "auto" }) : gsap.set(tallyBar, to);
+  } else if (up && changed && moving()) {
+    gsap.timeline()
+      .to(tallyBar, { y: -14, duration: 0.14, ease: "power2.out", overwrite: "auto" })
+      .to(tallyBar, { y: 0, duration: 0.6, ease: "bounce.out" });
+  }
 }
 
 document.getElementById("clear").addEventListener("click", () => { state.picked.clear(); state.drops = { a: [], b: [] }; draw(); });
