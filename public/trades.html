@@ -261,6 +261,9 @@ function draw() {
   call.textContent = wa === wb ? `${wa} for both teams` : `${wa} for ${owner(state.a)}, ${wb.toLowerCase()} for ${owner(state.b)}`;
   const no = [["a", r.a], ["b", r.b]].filter(([, x]) => !x.fair).map(([side]) => owner(state[side]));
   if (no.length) call.textContent += `, but ${no.join(" and ")} would probably say no`;
+  // Only so many players start each day, so players who don't fit a lineup's open nights, or who
+  // force a drop, can cost both teams points.
+  if (wa === "Bad" && wb === "Bad") call.textContent += `. Neither lineup has room for what it gets back: the new players' games fall on nights that are already full, or someone has to be dropped`;
   drawResult("a", r.a, get, give);
   drawResult("b", r.b, give, get);
   tally(r);
@@ -423,8 +426,8 @@ document.getElementById("find").addEventListener("click", () => {
   const status = () => progress.textContent = done < partners.length
     ? `Searching · ${fmt(checked)} trades checked · ${done} of ${partners.length} team${partners.length > 1 ? "s" : ""} done`
     : shopped.length
-      ? ideas.length ? `Checked ${fmt(checked)} packages. Offers for ${who}, best for you first.` : `Checked ${fmt(checked)} packages and no team gains from any of them for ${who}. These come closest.`
-      : ideas.length ? `Checked ${fmt(checked)} trades. These help both teams the most.` : `Checked ${fmt(checked)} trades and none helped both teams. These come closest; try a different player or bigger trades.`;
+      ? ideas.length ? `Checked ${fmt(checked)} packages. Offers for ${who}, best for you first.` : `Checked ${fmt(checked)} packages and no team gains from any of them for ${who}.${near.length ? " These come closest." : ""}`
+      : ideas.length ? `Checked ${fmt(checked)} trades. These help both teams the most.` : `Checked ${fmt(checked)} trades and none helped both teams.${near.length ? " These come closest;" : ""} Try a different player or bigger trades.`;
   progress.hidden = false;
   button.disabled = true;
   status();

@@ -179,7 +179,8 @@
         if (e.error) return;
         const s = { give, get, ga: e.a.gain, gb: e.b.gain, fa: e.a.fair, fb: e.b.fair, even: Math.min(e.a.stars, e.b.stars) };
         if (s.gb > 0 && s.fb && (block || (s.ga > 0 && s.fa))) found.push(s);
-        near.push(s);
+        // A trade that costs both teams points is never close to working, however small the losses.
+        if (s.ga > 0 || s.gb > 0) near.push(s);
         into.push(s);
       }
       if (block) {
