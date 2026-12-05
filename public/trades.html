@@ -92,8 +92,6 @@
 <script src="/guide-data.js"></script>
 <script src="/trade-model.js"></script>
 <script>
-// Same blend as the Rankings page: the preseason projection counts as this many games.
-const PRESEASON_GAMES = 4;
 const OPENING = Date.UTC(2026, 9, 20); // ESPN's day 1
 // Below this many points either way, a trade barely changes anything for a team.
 const EVEN = 25;
@@ -143,7 +141,7 @@ Promise.all([
   const ours = Object.fromEntries(window.GUIDE.players.map(p => [p.id, p.ppg]));
   const players = pl.players.map(p => {
     const pre = ours[p.id] ?? (p.espn || null);
-    return { ...p, exp: pre == null ? p.ppg : (PRESEASON_GAMES * pre + p.gp * p.ppg) / (PRESEASON_GAMES + p.gp) };
+    return { ...p, exp: expectedPoints(p, pre) };
   });
   data = { ...tr, players };
   rebuild();

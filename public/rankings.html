@@ -74,9 +74,6 @@
 
 <script src="/guide-data.js"></script>
 <script>
-// A preseason projection is worth this many games of this season's play. Measured on last
-// season's games: it predicted the rest of the season best after 6 to 30 games played.
-const PRESEASON_GAMES = 4;
 // A "free pickup" is this good a free agent: the best few go fast, so not the very best one.
 const PICKUP = 5;
 const PAGE = 100;
@@ -96,7 +93,7 @@ Promise.all([fetch("/api/players").then(r => r.ok ? r.json() : null).catch(() =>
   const ours = Object.fromEntries(window.GUIDE.players.map(p => [p.id, p.ppg]));
   rows = pl.players.map(p => {
     const pre = ours[p.id] ?? (p.espn || null);
-    const exp = pre == null ? p.ppg : (PRESEASON_GAMES * pre + p.gp * p.ppg) / (PRESEASON_GAMES + p.gp);
+    const exp = expectedPoints(p, pre);
     return { ...p, pre, espnPre: !(p.id in ours), exp, search: plain(p.name) };
   }).filter(p => p.gp > 0 || p.pre);
   const pickup = rows.filter(p => !p.fantasy).sort((a, b) => b.exp - a.exp)[PICKUP - 1]?.exp || 0;

@@ -29,7 +29,7 @@ export default async function handler(req, res) {
         id: p.id, name: p.fullName, team: NBA[p.proTeamId] || "FA", fantasy: e.onTeamId || 0, waivers: e.status === "WAIVERS",
         pos: POS.filter((_, i) => (p.eligibleSlots || []).includes(i)), main: POS[p.defaultPositionId - 1] || "", injury: INJURY[p.injuryStatus] || "",
         gp: season?.stats?.["42"] || 0, ppg: round1(season?.appliedAverage || 0),
-        recent: recent?.stats?.["42"] ? round1(recent.appliedAverage) : null,
+        recent: recent?.stats?.["42"] ? round1(recent.appliedAverage) : null, recentGp: recent?.stats?.["42"] || 0,
         espn: round1(stats.find(s => s.id === "10" + SEASON)?.appliedAverage || 0),
         left: left[p.proTeamId] || 0,
       };

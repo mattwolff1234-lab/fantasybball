@@ -2,6 +2,18 @@
 // reuses the same ESPN read through window.hub, so it isn't fetched twice.
 const TEAM_COLORS = { 1: "#3b6fd8", 2: "#e9c46a", 3: "#8b6cff", 5: "#f58981", 6: "#a86030", 7: "#f07800", 8: "#3aa7e8", 9: "#b08a3e", 10: "#2bb673", 11: "#f15e60" };
 window.teamColor = id => TEAM_COLORS[id] || "#4a4e5a";
+// Expected fantasy points a game, the same on every page. The preseason projection counts as
+// PRESEASON_GAMES games of this season (measured on last season: it predicted the rest of the season
+// best after 6 to 30 games), and each game from the last 15 days counts RECENT_EXTRA more times on
+// top of the once it already counts in the season average, so a role change or slump shows up
+// without one hot week taking over.
+const PRESEASON_GAMES = 4, RECENT_EXTRA = 1;
+window.expectedPoints = (p, pre) => {
+  let w = p.gp, sum = p.gp * p.ppg;
+  if (pre != null) { w += PRESEASON_GAMES; sum += PRESEASON_GAMES * pre; }
+  if (p.recent != null && p.recentGp) { w += RECENT_EXTRA * p.recentGp; sum += RECENT_EXTRA * p.recentGp * p.recent; }
+  return w ? sum / w : 0;
+};
 window.fmt = n => n.toLocaleString("en-US", { maximumFractionDigits: 1 });
 window.hub = fetch("/api/hub").then(r => r.ok ? r.json() : null).catch(() => null);
 
