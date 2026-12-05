@@ -88,15 +88,44 @@ main.tm-page>section{padding-top:0;gap:14px}
 .tm-actions .btn{text-align:center;cursor:pointer}
 .tm-actions .btn:not(.solid){background:none;color:var(--ink)}
 
-/* Finder tab. */
-.tm-intro{color:var(--soft);font-size:15px}
+/* Finder tab: three steps in one card, then trade cards with headshots. */
+.tf-form{display:flex;flex-direction:column;gap:18px;padding:18px 16px;background:var(--panel);border-top:4px solid var(--accent)}
+.tf-step{display:flex;flex-direction:column;gap:10px}
+.tf-step h3{padding:0}
+.tf-step h3 small{margin-left:6px;font:500 11px/1 var(--sans);letter-spacing:0;text-transform:none;color:var(--muted)}
+.tf-step .hint{font-size:13px}
+.tf-me{padding:0;font-size:24px}
 #finder .filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#finder .filters select{width:100%;min-width:0}
-#finder #me{grid-column:1/-1}
-#find{width:100%}
-#finder .btn{cursor:pointer}
-#finder .btn:not(.solid){background:none;color:var(--ink)}
-.tm-page .ideas{grid-template-columns:1fr}
+#finder .filters select{width:100%;min-width:0;background:var(--bg)}
+#find{width:100%;cursor:pointer}
+#find:disabled{opacity:.45;cursor:default}
+.tf-chips{display:flex;flex-wrap:wrap;gap:6px}
+.tf-chip{display:flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;font:500 13px/1 var(--sans);color:var(--soft);background:var(--bg);border:2px solid var(--line2);cursor:pointer}
+.tf-chip img{width:30px;height:22px;object-fit:cover;object-position:top}
+.tf-chip:hover{border-color:var(--soft)}
+.tf-chip[aria-pressed=true]{color:var(--ink);border-color:var(--accent);background:#2a1a12}
+
+.tf-teams{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.tf-teams::-webkit-scrollbar{display:none}
+.tf-team{display:flex;align-items:center;gap:6px;flex:none;padding:9px 12px;font:600 12px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--panel);border:2px solid var(--line2);cursor:pointer}
+.tf-team[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+
+.tf-ideas{display:flex;flex-direction:column;gap:12px}
+.tf-idea{display:flex;flex-direction:column;gap:12px;padding:16px;background:var(--panel);border-top:4px solid var(--team,var(--line2))}
+.tf-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tf-with{display:flex;align-items:center;gap:8px;min-width:0;font:400 22px/1 var(--display);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tf-tag{flex:none;padding:5px 8px;font:600 11px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;border:1.5px solid currentColor}
+.tf-tag.fair{color:var(--good)}
+.tf-tag.lean{color:var(--gold)}
+.tf-tag.favor{color:var(--bad)}
+.tf-half{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;align-items:start}
+.tf-half .what{padding-top:8px}
+.tf-players{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none}
+.tf-players li{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:10px;padding:5px 8px 5px 6px;background:var(--bg)}
+.tf-players img{width:40px;height:30px;object-fit:cover;object-position:top}
+.tf-idea .btn{align-self:stretch;text-align:center;padding:12px 14px;font-size:13px;background:none;color:var(--ink);cursor:pointer}
+.tf-idea .btn:hover{border-color:var(--accent)}
+#moreIdeas{width:100%;background:none;color:var(--ink);cursor:pointer}
 
 .tm-how{margin-top:28px;border-top:2px solid var(--line)}
 .tm-how summary{padding:18px 0;cursor:pointer;font:600 14px/1 var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}

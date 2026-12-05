@@ -71,22 +71,31 @@
   </section>
 
   <section id="finder" role="tabpanel" aria-labelledby="tab-finder" hidden>
-    <p class="tm-intro">Shop your players for offers, or find trades that help your team.</p>
-    <div class="filters">
-      <select id="me" aria-label="Your team"><option value="">Pick your team</option></select>
-      <select id="want" aria-label="A player you want"><option value="">Any player</option></select>
-      <select id="size" aria-label="Biggest trade">
-        <option value="1">1-for-1 only</option><option value="2">Up to 2-for-2</option><option value="3">Up to 3-for-3</option><option value="4" selected>Up to 4-for-4</option>
-      </select>
+    <div class="tf-form">
+      <div class="tf-step">
+        <h3>1 · Your team</h3>
+        <div class="tm-head tf-me"><i class="chip"></i><b class="tm-name">Pick your team</b><select id="me" aria-label="Your team"><option value="">Pick your team</option></select></div>
+      </div>
+      <div class="tf-step" id="blockWrap" hidden>
+        <h3>2 · Players to shop <small>optional</small></h3>
+        <p class="hint">Tap the players you'd trade away to see what every team would give for them. Leave it empty to find trades that help both teams.</p>
+        <div class="tf-chips" id="block"></div>
+      </div>
+      <div class="tf-step">
+        <h3>3 · What you're after</h3>
+        <div class="filters">
+          <select id="want" aria-label="A player you want"><option value="">Any player</option></select>
+          <select id="size" aria-label="Biggest trade">
+            <option value="1">1-for-1 only</option><option value="2">Up to 2-for-2</option><option value="3">Up to 3-for-3</option><option value="4" selected>Up to 4-for-4</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn solid" id="find" type="button" disabled>Find trades</button>
     </div>
-    <div id="blockWrap" hidden>
-      <p class="hint">Tap players to put them on your trading block and see what every team would give for them. Leave it empty to look for trades that help both teams.</p>
-      <div class="chips" id="block"></div>
-    </div>
-    <div><button class="btn solid" id="find" disabled>Find trades</button></div>
     <p class="hub-msg" id="progress" hidden></p>
-    <ol class="ideas" id="ideas"></ol>
-    <div><button class="btn" id="moreIdeas" hidden>Show more</button></div>
+    <div class="tf-teams" id="ideaTeams" hidden></div>
+    <ol class="tf-ideas" id="ideas"></ol>
+    <div><button class="btn" id="moreIdeas" type="button" hidden>Show more</button></div>
   </section>
 
   <details class="tm-how">
@@ -125,7 +134,6 @@ const EVEN_OUT = 4;
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const dayDate = day => new Date(OPENING + (day - 1) * 864e5).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
-const signed = n => (Math.round(n) >= 0 ? "+" : "−") + fmt(Math.abs(Math.round(n)));
 const photo = id => { const img = el("img"); img.src = `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${id}.png&w=104&h=76`; img.alt = ""; img.loading = "lazy"; img.onerror = () => img.style.visibility = "hidden"; return img; };
 const chip = id => { const i = el("i", "chip"); i.style.background = teamColor(id); return i; };
 const plain = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -348,12 +356,12 @@ function drawSide(side) {
   }
 }
 
-const leanOf = r => (r.a.gain - r.b.gain) / ((lg.teams[state.a].base + lg.teams[state.b].base) / 2 || 1);
+const leanOf = (r, a = state.a, b = state.b) => (r.a.gain - r.b.gain) / ((lg.teams[a].base + lg.teams[b].base) / 2 || 1);
 const bothFair = r => r.a.fair && r.b.fair;
 const settled = r => Math.abs(leanOf(r)) < LEVEL && bothFair(r);
 const loses = (side, g) => g <= -Math.max(EVEN, 0.005 * lg.teams[state[side]].base);
-function callOf(r) {
-  const lean = leanOf(r), size = Math.abs(lean), who = owner(lean > 0 ? state.a : state.b);
+function callOf(r, a = state.a, b = state.b) {
+  const lean = leanOf(r, a, b), size = Math.abs(lean), who = owner(lean > 0 ? a : b);
   // Even on points but one side gives up the best player: close, not done.
   if (size < LEVEL) return bothFair(r) ? { word: "Fair trade", tone: "fair" } : { word: "Close", tone: "lean" };
   return size < TILT / 2 ? { word: `Leans ${who}`, tone: "lean" } : { word: `Favors ${who}`, tone: "favor" };
@@ -526,7 +534,7 @@ document.getElementById("send").addEventListener("click", async () => {
 
 const block = new Set();
 // What the last search was: offers for a trading block (its player ids), or trades that help both.
-let ideas = [], near = [], searching = false, shown = IDEAS, workers = [], shopped = [];
+let ideas = [], near = [], searching = false, shown = IDEAS, workers = [], shopped = [], only = null;
 const SIZES = { both: ["1-for-1 only", "Up to 2-for-2", "Up to 3-for-3", "Up to 4-for-4"], block: ["1 player back", "Up to 2 back", "Up to 3 back", "Up to 4 back"] };
 function blockChanged() {
   [...document.getElementById("size").options].forEach((o, k) => o.text = SIZES[block.size ? "block" : "both"][k]);
@@ -535,7 +543,9 @@ function blockChanged() {
 
 function finderTeam() {
   const me = Number(document.getElementById("me").value) || null;
-  const want = document.getElementById("want"), chips = document.getElementById("block");
+  const want = document.getElementById("want"), chips = document.getElementById("block"), head = document.querySelector(".tf-me");
+  head.querySelector(".tm-name").textContent = me ? owner(me) : "Pick your team";
+  head.querySelector(".chip").style.background = me ? teamColor(me) : "var(--line2)";
   want.replaceChildren(new Option("Any player", ""));
   chips.replaceChildren();
   block.clear();
@@ -553,8 +563,9 @@ function finderTeam() {
   }
   const t = lg.teams[me];
   [...t.all].sort((x, y) => lg.exp[y] - lg.exp[x]).forEach(i => {
-    const p = lg.players[i], b = el("button", "kchip", p.name);
+    const p = lg.players[i], b = el("button", "tf-chip");
     b.type = "button";
+    b.append(photo(p.id), el("span", null, p.name));
     b.setAttribute("aria-pressed", "false");
     b.addEventListener("click", () => {
       block.has(p.id) ? block.delete(p.id) : block.add(p.id);
@@ -574,15 +585,15 @@ document.getElementById("find").addEventListener("click", () => {
     : data.teams.filter(t => t.id !== me && !gone.has(t.id) && !t.locked).map(t => t.id);
   const n = Math.max(1, Math.min(navigator.hardwareConcurrency || 2, 4, partners.length));
   const progress = document.getElementById("progress"), button = document.getElementById("find");
-  ideas = []; near = []; shown = IDEAS; searching = true; shopped = [...block];
+  ideas = []; near = []; shown = IDEAS; searching = true; shopped = [...block]; only = null;
   drawIdeas();
   let checked = 0, done = 0;
   const who = shopped.map(id => player(id).name).join(" + ");
   const status = () => progress.textContent = done < partners.length
     ? `Searching · ${fmt(checked)} trades checked · ${done} of ${partners.length} team${partners.length > 1 ? "s" : ""} done`
     : shopped.length
-      ? ideas.length ? `Checked ${fmt(checked)} packages. Offers for ${who} that help you and the other team, best for you first.` : `Checked ${fmt(checked)} packages and none for ${who} help both you and the other team.${near.length ? " These help you, but the other team would need convincing." : " Your players may be worth more to you than to anyone else."}`
-      : ideas.length ? `Checked ${fmt(checked)} trades. These help both teams the most.` : `Checked ${fmt(checked)} trades and none helped both teams.${near.length ? " These help you, but the other team would need convincing." : ""} Try a different player or bigger trades.`;
+      ? ideas.length ? `Offers for ${who} that help both teams, best for you first` : near.length ? `No sure things for ${who}. These help you and come closest for the other team` : `Nothing for ${who} helps you. He may be worth more to you than to anyone else`
+      : ideas.length ? "Trades that help both teams, best first" : near.length ? "No sure things. These help you and come closest for the other team" : "Nothing found. Try a different player or bigger trades";
   progress.hidden = false;
   button.disabled = true;
   status();
@@ -613,7 +624,7 @@ document.getElementById("find").addEventListener("click", () => {
 // listed with that team sends the same players, gets the same players, or is a smaller version of
 // it, and no team takes more than three spots. Offers for a block all send the same players, so
 // for those only what comes back counts.
-function pickIdeas() {
+function pickIdeas(partner = null) {
   const picked = [], per = {};
   const same = (x, y) => x.length === y.length && x.every(id => y.includes(id));
   // The side's best player: trades whose best players match on both sides differ only by throw-ins.
@@ -621,9 +632,11 @@ function pickIdeas() {
   const alike = (small, big) => ((!shopped.length && same(small.give, big.give)) || same(small.get, big.get))
     || (top(small.give) === top(big.give) && top(small.get) === top(big.get))
     || (small.give.every(x => big.give.includes(x)) && small.get.every(x => big.get.includes(x)));
-  const pool = ideas.length || searching ? ideas : near;
+  const pool = (ideas.length || searching ? ideas : near).filter(s => partner == null || s.partner === partner);
+  // With every team shown, three each so one team doesn't fill the list; one team gets more room.
+  const cap = partner == null ? 3 : 12;
   for (const s of [...pool].sort((x, y) => y.score - x.score)) {
-    if ((per[s.partner] || 0) >= 3 || picked.some(p => p.partner === s.partner && (alike(p, s) || alike(s, p)))) continue;
+    if ((per[s.partner] || 0) >= cap || picked.some(p => p.partner === s.partner && (alike(p, s) || alike(s, p)))) continue;
     picked.push(s);
     per[s.partner] = (per[s.partner] || 0) + 1;
     if (picked.length >= 24) break;
@@ -631,22 +644,37 @@ function pickIdeas() {
   return picked;
 }
 
+// One card per trade: who it's with, the trade machine's own call instead of numbers (open it there
+// for the full picture), and headshots for what you get and give.
 function drawIdeas() {
   const list = document.getElementById("ideas"), me = Number(document.getElementById("me").value);
   list.replaceChildren();
-  const all = pickIdeas();
-  const names = ids => ids.map(id => player(id)?.name || "?").join(", ");
+  drawTeamFilter();
+  const all = pickIdeas(only), idx = ids => ids.map(id => lg.index.get(id));
+  const people = ids => {
+    const ul = el("ul", "tf-players");
+    for (const id of ids) {
+      const p = player(id);
+      if (!p) continue;
+      const li = el("li"), who = el("span", "tm-who");
+      who.append(el("b", null, p.name), el("small", null, [p.pos.join(", ") || "–", p.team].join(" · ")));
+      li.append(photo(p.id), who);
+      ul.append(li);
+    }
+    return ul;
+  };
   for (const s of all.slice(0, shown)) {
-    const li = el("li", "idea"), top = el("div", "itop");
+    const li = el("li", "tf-idea");
     li.style.setProperty("--team", teamColor(s.partner));
-    const nums = el("div", "inums");
-    const you = el("span"); you.append(el("b", s.ga >= 0 ? "good" : "bad", signed(s.ga)), " you");
-    const them = el("span"); them.append(el("b", s.gb >= 0 ? "good" : "bad", signed(s.gb)), " " + owner(s.partner));
-    nums.append(you, them);
-    const with_ = el("p", "iwith"); with_.append(chip(s.partner), (shopped.length ? "Offer from " : "With ") + owner(s.partner));
-    top.append(with_, nums);
-    const give = el("p", "iline"); give.append(el("span", "what", "You give"), names(s.give));
-    const get = el("p", "iline"); get.append(el("span", "what", "You get"), names(s.get));
+    const top = el("div", "tf-top"), with_ = el("p", "tf-with");
+    with_.append(chip(s.partner), owner(s.partner));
+    const r = lg.evaluate(me, s.partner, idx(s.give), idx(s.get));
+    const c = r.error ? { word: "Won't work", tone: "favor" } : callOf(r, me, s.partner);
+    const tag = el("span", "tf-tag " + c.tone, c.word);
+    top.append(with_, tag);
+    const get = el("div", "tf-half"), give = el("div", "tf-half");
+    get.append(el("span", "what", "You get"), people(s.get));
+    give.append(el("span", "what", "You give"), people(s.give));
     const open = el("button", "btn", "Open in trade machine");
     open.type = "button";
     open.addEventListener("click", () => {
@@ -656,10 +684,29 @@ function drawIdeas() {
       showTab("machine");
       window.scrollTo({ top: 0 });
     });
-    li.append(top, give, get, open);
+    li.append(top, get, give, open);
     list.append(li);
   }
   document.getElementById("moreIdeas").hidden = all.length <= shown;
+}
+
+// Chips above the results to see one team's trades at a time.
+function drawTeamFilter() {
+  const box = document.getElementById("ideaTeams"), pool = ideas.length || searching ? ideas : near;
+  const teams = [...new Set(pool.map(s => s.partner))].sort((x, y) => owner(x).localeCompare(owner(y)));
+  box.hidden = teams.length < 2;
+  box.replaceChildren();
+  const add = (id, label) => {
+    const b = el("button", "tf-team");
+    b.type = "button";
+    if (id != null) b.append(chip(id));
+    b.append(label);
+    b.setAttribute("aria-pressed", only === id);
+    b.addEventListener("click", () => { only = id; shown = IDEAS; drawIdeas(); });
+    box.append(b);
+  };
+  add(null, "All teams");
+  teams.forEach(id => add(id, owner(id)));
 }
 document.getElementById("moreIdeas").addEventListener("click", () => { shown += IDEAS; drawIdeas(); });
 </script>
