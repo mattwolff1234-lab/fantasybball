@@ -93,7 +93,7 @@
     <summary>How it works</summary>
     <div class="howto">
       <div><b>Points from here on</b><p>Every day left in the season, the best players with a game fill the starting spots (PG, SG, SF, PF, C, G, F and 3 UTIL), and each scores his expected points a game, the same number as the Expected column on Rankings. The bar compares how many points each team gains from the trade, as a share of what the two teams were on track to score.</p></div>
-      <div><b>Roster spots</b><p id="rules">A team that gets more players than it sends drops its least useful ones (you can change who). A team that sends more fills the open spots with free agents, the 5th best on down. Anyone a free agent would beat counts as already swapped out, so a trade gets no credit for a drop you could make anyway.</p></div>
+      <div><b>Roster spots</b><p id="rules">A team that gets more players than it sends has to make room, so it drops its least useful players, and the ones it just traded for count: take four bench guys for one star and the worst of them get cut, so they add nothing (you can change who goes). Incoming players no better than a free agent are cut too, and only players a team keeps count toward its star power. A team that sends more fills the open spots with free agents, the 5th best on down. Anyone a free agent would beat counts as already swapped out, so a trade gets no credit for a drop you could make anyway.</p></div>
       <div><b>Star power</b><p>Points aren't everything: no manager gives up one star for two good players who add up to the same points. So, as in 2K, each player also has star power, which grows much faster than his points above a free agent. A team only takes a deal that gives back at least 90% of the star power it gives up.</p></div>
       <div><b>The finder</b><p>With players on your trading block, it tries every package each team could send back for exactly those players and lists the ones that help you and that team would take. With an empty block it looks for trades up to 4-for-4 that both teams gain from. Those run into the millions, so it starts from every 1-for-1 and keeps adding players to the most promising ones.</p></div>
       <div><b>What it leaves out</b><p>Rest days and new injuries: once he's healthy, a player is counted for every game his team has left. Injured players come back on ESPN's expected date; change it under the player if you know better. And it can't tell what a manager actually wants, so that part is up to you.</p></div>
@@ -384,19 +384,21 @@ function draw() {
     tally(null);
     return;
   }
-  const c = callOf(r), lean = leanOf(r);
+  // Only so many players start each day, so players who don't fit a lineup's open nights, or who
+  // force a drop, can cost both teams points. Then how even it is doesn't matter.
+  const both = loses("a", r.a.gain) && loses("b", r.b.gain);
+  const c = both ? { word: "Bad for both", tone: "favor" } : callOf(r), lean = leanOf(r);
   call.textContent = c.word;
   call.className = "tm-call " + c.tone;
   verdict.className = "tm-result " + c.tone;
   const behind = owner(lean > 0 ? state.b : state.a), unfair = ["a", "b"].filter(s => !r[s].fair).map(s => owner(state[s]));
-  sub.textContent = c.word === "Close" ? `Even on points, but ${unfair.join(" and ")} gives up the best player in the deal`
+  sub.textContent = both ? "Neither team comes out ahead"
+    : c.word === "Close" ? `Even on points, but ${unfair.join(" and ")} gives up the best player in the deal`
     : c.tone === "lean" ? `${behind} should get a little more back`
     : c.tone === "favor" ? `${behind} needs a lot more coming back`
     : "Both teams should take this one";
-  // Only so many players start each day, so players who don't fit a lineup's open nights, or who
-  // force a drop, can cost both teams points.
-  if (loses("a", r.a.gain) && loses("b", r.b.gain)) {
-    note.textContent = "This costs both teams points: neither lineup has room for what it gets back, because the new players' games fall on nights that are already full or someone has to be dropped.";
+  if (both) {
+    note.textContent = "Both teams score fewer points with this trade: what each gets back doesn't fit its lineup as well as what it gave up, because the new players' games fall on nights that are already full or someone has to be dropped to make room.";
     note.hidden = false;
   }
   drawBar(r, c);
@@ -461,19 +463,19 @@ function drawEven(r, give, get, idx) {
   box.hidden = false;
 }
 
-// Who each team drops to make room, who goes on IR, and open spots for free agents.
+// Who each team drops to make room (the players it just got included), incoming players it would cut
+// on arrival, who goes on IR, and open spots for free agents.
 function drawMoves(r, give, get) {
   const box = document.getElementById("moves");
   box.replaceChildren(el("h3", null, "Roster moves"));
   for (const side of ["a", "b"]) {
-    const res = r[side], t = lg.teams[state[side]], gives = side === "a" ? give : get, name = owner(state[side]);
+    const res = r[side], t = lg.teams[state[side]], name = owner(state[side]);
     if (res.drops.length) {
-      const line = el("p", null, `${name} drops`);
-      const can = t.order.filter(i => t.active.includes(i) && !gives.includes(i));
+      const line = el("p", null, `To make room, ${name} drops`);
       res.drops.forEach((d, k) => {
         const s = el("select");
         s.setAttribute("aria-label", `Player ${name} drops`);
-        can.forEach(i => s.append(new Option(lg.players[i].name, lg.players[i].id)));
+        res.can.forEach(i => s.append(new Option(lg.players[i].name + (t.all.includes(i) ? "" : " (just traded for)"), lg.players[i].id)));
         s.value = lg.players[d].id;
         s.addEventListener("change", () => {
           const chosen = res.drops.map(x => lg.players[x].id);
@@ -485,6 +487,7 @@ function drawMoves(r, give, get) {
       });
       box.append(line);
     }
+    if (res.cut.length) box.append(el("p", null, `${name} would cut ${res.cut.map(i => lg.players[i].name).join(" and ")} right away: no better than a free agent, so ${res.cut.length > 1 ? "they add" : "he adds"} nothing`));
     if (res.toIr.length) box.append(el("p", null, `${res.toIr.map(i => lg.players[i].name).join(" and ")} ${res.toIr.length > 1 ? "go" : "goes"} on ${name}'s IR`));
     if (res.open > 0) box.append(el("p", null, `${name} opens ${res.open} roster spot${res.open > 1 ? "s" : ""} for a free agent`));
   }

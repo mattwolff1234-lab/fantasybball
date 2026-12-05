@@ -59,7 +59,7 @@
     // [points from now to the end, points in the playoffs] for this roster. Players on IR take no
     // roster spot until they're back; from then on the roster can only hold so many, so the least
     // useful players stop counting, as if dropped.
-    function sim(active, ir) {
+    function sim(active, ir, cap = data.roster) {
       const r = active.concat(ir).sort((a, b) => exp[b] - exp[a]);
       for (const p of ir) onIr[p] = 1;
       let total = 0, late = 0;
@@ -69,7 +69,7 @@
         for (let k = 0; k < r.length; k++) {
           const p = r[k];
           if (onIr[p] && d < backAt[p]) continue;
-          if (++present > data.roster) break;
+          if (++present > cap) break;
           if (!play[p * D + d] || exp[p] <= 0) continue;
           seen.fill(0);
           if (place(p)) { pts += exp[p]; if (++used === S) break; }
@@ -115,19 +115,34 @@
         team.worth = new Map([...(team.worth || []), ...cut.map(p => [p, worth.get(p)])]);
       }
       team.worth = new Map([...(team.worth || []), ...worth]);
+      team.keep = keep;
+      team.added = new Map();
       for (const p of active) if (!keep.includes(p)) below[p] = 1;
       [team.base, team.late] = sim(keep.concat(fill(keep)), ir);
-      // The order a team lets players go when it has to make room: least useful first.
-      team.order = [...active].sort((a, b) => team.worth.get(a) - team.worth.get(b));
       teams[t.id] = team;
     }
 
-    // A team's roster after giving `give` and getting `get`. `drops` picks who goes to make room;
-    // anyone not picked comes from the least useful up. `open` is how many more roster spots it leaves for free agents.
+    // What a player from another team would add to team t, on the same footing as t.worth for its own
+    // players: points over the free agent who'd otherwise have the spot. Worked out once per player.
+    function added(t, p) {
+      if (!t.added.has(p)) {
+        const score = x => { const r = t.keep.concat(x); return sim(r.concat(fill(r)), t.ir, data.roster + 1)[0]; };
+        if (t.overFa == null) t.overFa = score(pickups.find(f => !t.keep.includes(f)) ?? []);
+        t.added.set(p, score(p) - t.overFa);
+      }
+      return t.added.get(p);
+    }
+
+    // A team's roster after giving `give` and getting `get`. To make room it lets go of its least
+    // useful players, and the ones it just got count too: a team that takes four players for one
+    // cuts whoever is worst, new or not, and an incoming player no better than a free agent is cut
+    // as well. `drops` picks who goes instead; `open` is how many more roster spots it leaves for
+    // free agents; `kept` is who of `get` stays.
     function after(t, give, get, drops = []) {
       const active = t.active.filter(p => !give.includes(p)), ir = t.ir.filter(p => !give.includes(p));
       for (const p of get) (irOk[p] && ir.length < data.irSlots ? ir : active).push(p);
-      const can = t.order.filter(p => active.includes(p));
+      const worthOf = p => t.worth.has(p) ? t.worth.get(p) : added(t, p);
+      const can = [...active].sort((x, y) => worthOf(x) - worthOf(y));
       const dropped = drops.filter(p => can.includes(p)).slice(0, Math.max(0, active.length - data.roster));
       for (const p of can) if (active.length - dropped.length > data.roster && !dropped.includes(p)) dropped.push(p);
       if (active.length - dropped.length > data.roster) return { error: "roster" };
@@ -139,8 +154,10 @@
         dropped.push(c);
         left = left.filter(p => p !== c);
       }
-      const keep = left.filter(p => !below[p]);
-      return { active: keep.concat(fill(keep)), ir, drops: dropped, open: (data.roster - left.length) - Math.max(0, data.roster - t.active.length), toIr: get.filter(p => ir.includes(p)) };
+      const keep = left.filter(p => t.worth.has(p) ? !below[p] : worthOf(p) > 0);
+      const cut = left.filter(p => get.includes(p) && !keep.includes(p));
+      return { active: keep.concat(fill(keep)), ir, drops: dropped, cut, can, kept: get.filter(p => keep.includes(p) || ir.includes(p)),
+        open: (data.roster - left.length) - Math.max(0, data.roster - t.active.length), toIr: get.filter(p => ir.includes(p)) };
     }
 
     // What a trade does to both teams. give: from team a, get: from team b (player indexes).
@@ -149,11 +166,11 @@
       const ra = after(A, give, get, dropsA), rb = after(B, get, give, dropsB);
       if (ra.error || rb.error) return { error: ra.error || rb.error, team: ra.error ? a : b };
       const [ta, la] = sim(ra.active, ra.ir), [tb, lb] = sim(rb.active, rb.ir);
-      const sa = ratio(give, get), sb = ratio(get, give);
-      return {
-        a: { gain: ta - A.base, late: la - A.late, drops: ra.drops, open: ra.open, toIr: ra.toIr, stars: sa, fair: sa >= FAIR },
-        b: { gain: tb - B.base, late: lb - B.late, drops: rb.drops, open: rb.open, toIr: rb.toIr, stars: sb, fair: sb >= FAIR },
-      };
+      // Star power only counts for players a team keeps: a pile of players it would cut right away
+      // gives it nothing.
+      const sa = ratio(give, ra.kept), sb = ratio(get, rb.kept);
+      const side = (r, total, late, T, stars) => ({ gain: total - T.base, late: late - T.late, drops: r.drops, cut: r.cut, can: r.can, open: r.open, toIr: r.toIr, stars, fair: stars >= FAIR });
+      return { a: side(ra, ta, la, A, sa), b: side(rb, tb, lb, B, sb) };
     }
 
     // Trades between a and b, up to maxSide players a side, where both teams gain points and neither
