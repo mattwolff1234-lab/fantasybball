@@ -1,4 +1,4 @@
-/* Trades page: the trade machine (two "gets" cards, a search for each, one result card) and the
+/* Trades page: the trade machine (a "gets" card for each of two or three teams, a search for each, one result card) and the
    finder, on two tabs. */
 main.tm-page{max-width:760px;margin-inline:auto;gap:16px;padding-top:28px}
 main.tm-page>section{padding-top:0;gap:14px}
@@ -23,6 +23,10 @@ main.tm-page>section{padding-top:0;gap:14px}
 .tm-head:hover .tm-name{color:var(--soft)}
 .tm-head select option{font:500 15px var(--sans);text-transform:none;background:var(--panel2)}
 .tm-head span{color:var(--muted)}
+
+.tm-head .tm-x{position:relative;z-index:1;flex:none;margin-left:auto}
+.tm-third{padding:15px 16px;font:600 14px/1 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--soft);background:none;border:2px dashed var(--line2);cursor:pointer}
+.tm-third:hover,.tm-third:focus-visible{color:var(--ink);border-color:var(--accent);outline:none}
 
 .tm-search{position:relative;padding:0 16px 16px}
 .tm-search input{width:100%;font:500 16px/1.2 var(--sans);color:var(--ink);background:var(--bg);border:2px solid var(--line2);border-radius:0;padding:12px 14px;-webkit-appearance:none;appearance:none}
@@ -71,6 +75,15 @@ main.tm-page>section{padding-top:0;gap:14px}
 .tm-ends{display:flex;justify-content:space-between;gap:12px;margin-top:14px}
 .tm-end{display:flex;align-items:center;gap:6px;min-width:0;font:600 12px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .tm-end span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Three teams: a line each, name on the left. */
+.tm-bar.three{display:flex;flex-direction:column;gap:20px;padding-top:4px}
+.tm-line{display:grid;grid-template-columns:clamp(76px,24%,140px) minmax(0,1fr);align-items:center;gap:14px}
+.tm-line.fair{--tone:var(--good);--tone-soft:rgba(61,220,132,.7)}
+.tm-line.lean{--tone:var(--gold);--tone-soft:rgba(242,193,78,.7)}
+.tm-line.favor{--tone:var(--bad);--tone-soft:rgba(255,107,107,.7)}
+.tm-bar.three .tm-ends{margin:-6px 0 0 calc(clamp(76px,24%,140px) + 14px)}
+.tm-bar.three .tm-end.mid{color:var(--good)}
 
 .tm-note{padding:10px 12px;font-size:13px;color:var(--soft);background:#26210f;border-left:3px solid var(--gold)}
 .tm-even,.tm-moves{padding-top:14px;border-top:1px solid var(--line2)}

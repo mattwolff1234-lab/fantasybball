@@ -160,18 +160,25 @@
         open: (data.roster - left.length) - Math.max(0, data.roster - t.active.length), toIr: get.filter(p => ir.includes(p)) };
     }
 
-    // What a trade does to both teams. give: from team a, get: from team b (player indexes).
-    function evaluate(a, b, give, get, dropsA, dropsB) {
-      const A = teams[a], B = teams[b];
-      const ra = after(A, give, get, dropsA), rb = after(B, get, give, dropsB);
-      if (ra.error || rb.error) return { error: ra.error || rb.error, team: ra.error ? a : b };
-      const [ta, la] = sim(ra.active, ra.ir), [tb, lb] = sim(rb.active, rb.ir);
-      // Star power only counts for players a team keeps: a pile of players it would cut right away
-      // gives it nothing.
-      const sa = ratio(give, ra.kept), sb = ratio(get, rb.kept);
-      const side = (r, total, late, T, stars) => ({ gain: total - T.base, late: late - T.late, drops: r.drops, cut: r.cut, can: r.can, open: r.open, toIr: r.toIr, stars, fair: stars >= FAIR });
-      return { a: side(ra, ta, la, A, sa), b: side(rb, tb, lb, B, sb) };
+    // What a trade does to every team in it. sides: a name for each team -> { team, give, get, drops }
+    // (player indexes); the result has the same names. Two teams or more, the math is the same.
+    function evaluateAll(sides) {
+      const res = {};
+      for (const [k, s] of Object.entries(sides)) {
+        res[k] = after(teams[s.team], s.give, s.get, s.drops);
+        if (res[k].error) return { error: res[k].error, team: s.team };
+      }
+      for (const [k, s] of Object.entries(sides)) {
+        const r = res[k], T = teams[s.team], [total, late] = sim(r.active, r.ir);
+        // Star power only counts for players a team keeps: a pile of players it would cut right away
+        // gives it nothing.
+        const stars = ratio(s.give, r.kept);
+        res[k] = { gain: total - T.base, late: late - T.late, drops: r.drops, cut: r.cut, can: r.can, open: r.open, toIr: r.toIr, stars, fair: stars >= FAIR };
+      }
+      return res;
     }
+    // A trade between two teams. give: from team a, get: from team b.
+    const evaluate = (a, b, give, get, dropsA, dropsB) => evaluateAll({ a: { team: a, give, get, drops: dropsA }, b: { team: b, give: get, get: give, drops: dropsB } });
 
     // Trades between a and b, up to maxSide players a side, where both teams gain points and neither
     // gives up much more star power than it gets. There are far too many to try them all, so it starts
@@ -232,7 +239,7 @@
       return { found, near: near.slice(0, 10), checked };
     }
 
-    return { players, index, teams, exp, games, below, pickups, weeks: D / 7, evaluate, search, sim };
+    return { players, index, teams, exp, games, below, pickups, weeks: D / 7, evaluate, evaluateAll, search, sim };
   }
 
   self.TradeModel = { league };
