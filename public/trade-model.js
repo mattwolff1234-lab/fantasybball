@@ -173,7 +173,9 @@
         // Star power only counts for players a team keeps: a pile of players it would cut right away
         // gives it nothing.
         const stars = ratio(s.give, r.kept);
-        res[k] = { gain: total - T.base, late: late - T.late, drops: r.drops, cut: r.cut, can: r.can, open: r.open, toIr: r.toIr, stars, fair: stars >= FAIR };
+        res[k] = { gain: total - T.base, late: late - T.late, drops: r.drops, cut: r.cut, can: r.can, open: r.open, toIr: r.toIr, stars, fair: stars >= FAIR,
+          // Star power gained or lost, as a share of all the team has.
+          swing: (starOf(r.kept) - starOf(s.give)) / (starOf(T.all) || 1) };
       }
       return res;
     }
@@ -239,7 +241,7 @@
       return { found, near: near.slice(0, 10), checked };
     }
 
-    return { players, index, teams, exp, games, below, pickups, weeks: D / 7, evaluate, evaluateAll, search, sim };
+    return { players, index, teams, exp, games, below, pickups, weeks: D / 7, fairShare: FAIR, evaluate, evaluateAll, search, sim };
   }
 
   self.TradeModel = { league };

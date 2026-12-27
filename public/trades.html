@@ -111,12 +111,12 @@
   <details class="tm-how">
     <summary>How it works</summary>
     <div class="howto">
-      <div><b>Points from here on</b><p>Every day left in the season, the best players with a game fill the starting spots (PG, SG, SF, PF, C, G, F and 3 UTIL), and each scores his expected points a game, the same number as the Expected column on Rankings. The bar compares how many points each team gains from the trade, as a share of what the two teams were on track to score.</p></div>
+      <div><b>Points from here on</b><p>Every day left in the season, the best players with a game fill the starting spots (PG, SG, SF, PF, C, G, F and 3 UTIL), and each scores his expected points a game, the same number as the Expected column on Rankings. The bar compares how many points each team gains from the trade, as a share of what the teams were on track to score, and then moves for star power.</p></div>
       <div><b>Roster spots</b><p id="rules">A team that gets more players than it sends has to make room, so it drops its least useful players, and the ones it just traded for count: take four bench guys for one star and the worst of them get cut, so they add nothing (you can change who goes). Incoming players no better than a free agent are cut too, and only players a team keeps count toward its star power. A team that sends more fills the open spots with free agents, the 5th best on down. Anyone a free agent would beat counts as already swapped out, so a trade gets no credit for a drop you could make anyway.</p></div>
-      <div><b>Star power</b><p>Points aren't everything: no manager gives up one star for two good players who add up to the same points. So, as in 2K, each player also has star power, which grows much faster than his points above a free agent. A team only takes a deal that gives back at least 90% of the star power it gives up.</p></div>
+      <div><b>Star power</b><p>Points aren't everything: no manager gives up one star for two good players who add up to the same points. So, as in 2K, each player also has star power, which grows much faster than his points above a free agent. A team only takes a deal that gives back at least 90% of the star power it gives up. A team that gets back less slides toward behind on the bar: a small miss is a close call, and a big one means the trade shorts that team even if the points are level.</p></div>
       <div><b>The finder</b><p>With players on your trading block, it tries every package each team could send back for exactly those players and lists the ones that help you and that team would take. With an empty block it looks for trades up to 4-for-4 that both teams gain from. Those run into the millions, so it starts from every 1-for-1 and keeps adding players to the most promising ones.</p></div>
       <div><b>What it leaves out</b><p>Rest days and new injuries: once he's healthy, a player is counted for every game his team has left. Injured players come back on ESPN's expected date; change it under the player if you know better. And it can't tell what a manager actually wants, so that part is up to you.</p></div>
-      <div><b>Three teams</b><p>Tap "Add a third team" and put each player on the card of the team that gets him. Every team has to send and get at least one player. Each team is measured the same way as in a two-team trade, and its bar compares what it gains with the average of the other two. The finder only looks for two-team trades.</p></div>
+      <div><b>Three teams</b><p>Tap "Add a third team" and put each player on the card of the team that gets him. Every team has to send and get at least one player. Each team is measured the same way as in a two-team trade, and its bar compares the points it gains with the average of the other two, plus how much of its star power it gets back. The finder only looks for two-team trades.</p></div>
     </div>
   </details>
 </main>
@@ -134,6 +134,10 @@ const OPENING = Date.UTC(2026, 9, 20); // ESPN's day 1
 // on track for. Inside LEVEL it's fair; at TILT the marker hits the end. Real trades are rarely dead
 // even, so the fair zone is wide enough to hold most deals people would take.
 const LEVEL = 0.02, TILT = 0.08;
+// Star power moves the marker too: getting back 90% of it puts a team at the edge of the fair zone,
+// and each 10% less than that another STAR_STEP, so 70% is halfway to the end. It counts in full once it's this share of all the star power a team has,
+// so swapping two bench players never looks lopsided.
+const STAR_FULL = 0.03, STAR_STEP = 0.01;
 // Below this many points, or half a percent of what a team was on track to score if that's more, a
 // trade barely changes anything for a team.
 const EVEN = 25;
@@ -407,12 +411,31 @@ function drawSide(side) {
   }
 }
 
-// How far each team comes out ahead of the others (their average), as a share of what the teams were
-// on track for. With two teams it's one number and its opposite. teams: side -> fantasy team id.
-function leans(r, teams = state) {
+// How far each team comes out ahead on points: its gain against the others' average, as a share of
+// what the teams were on track for. teams: side -> fantasy team id.
+function pointLeans(r, teams = state) {
   const ks = Object.keys(r), sum = f => ks.reduce((n, k) => n + f(k), 0);
   const base = sum(k => lg.teams[teams[k]].base) / ks.length || 1, total = sum(k => r[k].gain);
   return Object.fromEntries(ks.map(k => [k, (r[k].gain - (total - r[k].gain) / (ks.length - 1)) / base]));
+}
+// The same for star power, on the same scale.
+function starLeans(r) {
+  const ks = Object.keys(r), raw = {};
+  for (const k of ks) {
+    const s = r[k].stars, off = s < 1 ? 1 - s : 1 - 1 / s, slack = 1 - lg.fairShare;
+    const size = off <= slack ? off / slack * LEVEL : LEVEL + (off - slack) / 0.1 * STAR_STEP;
+    raw[k] = (s < 1 ? -size : size) * Math.min(1, Math.abs(r[k].swing) / STAR_FULL);
+  }
+  // Two teams: one number and its opposite.
+  if (ks.length === 2) { const d = (raw[ks[0]] - raw[ks[1]]) / 2; return { [ks[0]]: d, [ks[1]]: -d }; }
+  // Three: nobody is further ahead than some other team is behind.
+  const worst = Math.max(0, -Math.min(...Object.values(raw)));
+  return Object.fromEntries(ks.map(k => [k, Math.min(raw[k], worst)]));
+}
+// Points and star power together: what the bars show and the call goes by.
+function leans(r, teams = state) {
+  const pts = pointLeans(r, teams), stars = starLeans(r);
+  return Object.fromEntries(Object.keys(r).map(k => [k, pts[k] + stars[k]]));
 }
 const spread = (r, teams) => Math.max(...Object.values(leans(r, teams)).map(Math.abs));
 const allFair = r => Object.values(r).every(s => s.fair);
@@ -424,8 +447,9 @@ function callOf(r, teams = state) {
   if (size < LEVEL) return allFair(r) ? { word: "Fair trade", tone: "fair" } : { word: "Close", tone: "lean" };
   const tone = size < TILT / 2 ? "lean" : "favor";
   const up = ks.reduce((x, y) => lean[y] > lean[x] ? y : x), down = ks.reduce((x, y) => lean[y] < lean[x] ? y : x);
-  // With three teams the one that stands out can be the one that comes up short.
-  if (ks.length > 2 && -lean[down] > lean[up]) return { word: `${tone === "lean" ? "A little light for" : "Shorts"} ${owner(teams[down])}`, tone, up, down, short: true };
+  // With three teams, name the one that comes up short if it's well behind or stands out the most:
+  // that's the team that would say no.
+  if (ks.length > 2 && (-lean[down] >= TILT / 2 || -lean[down] > lean[up])) return { word: `${tone === "lean" ? "A little light for" : "Shorts"} ${owner(teams[down])}`, tone, up, down, short: true };
   return { word: `${tone === "lean" ? "Leans" : "Favors"} ${owner(teams[up])}`, tone, up, down };
 }
 
@@ -483,6 +507,8 @@ function draw() {
     : c.word === "Close" ? three ? `Even on points, but ${unfair.join(" and ")} ${unfair.length > 1 ? "give" : "gives"} up more star power than ${unfair.length > 1 ? "they get" : "comes"} back`
       : `Even on points, but ${unfair.join(" and ")} gives up the best player in the deal`
     : c.tone === "fair" ? three ? "All three teams should take this one" : "Both teams should take this one"
+    // Star power is the reason, not points: say how much of it comes back.
+    : !r[c.down].fair && starLeans(r)[c.down] < Math.min(0, pointLeans(r)[c.down]) ? `${behind} gets back only about ${Math.round(r[c.down].stars * 100)}% of the star power going out`
     : three && !c.short ? `${ahead} should ${c.tone === "lean" ? "give up a little more" : "be giving up a lot more"}`
     : c.tone === "lean" ? `${behind} should get a little more back`
     : `${behind} needs a lot more coming back`;
