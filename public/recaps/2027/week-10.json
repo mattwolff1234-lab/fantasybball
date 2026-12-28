@@ -1,0 +1,50 @@
+{
+  "title": "Karan sets the bar, Ben stays perfect",
+  "intro": "Karan scored 2,782, the best score by any team this season, and beat Max by 253.5. Ben beat Matt G by 511 and is 10-0, with Karan up next. Steph Curry scored 109.5 on Dean's bench on Wednesday, the biggest benched game of the season. And Matt W won by 421 with the ninth best score of the week, because Koren had the tenth.",
+  "teams": {
+    "Ben": "10-0 after a 511-point win over Matt G, the one team with a winning record against Ben all-time. That series is now 9-8. Jokic was the player of the week with 384.5, Austin Reaves had 243.5 and Naz Reid 241.5. Paul Reed scored 77 on the bench. Next is Karan, fresh off the best score of the season, and Ben is 3-0 against Karan all-time.",
+    "Karan": "The best score of the season, 2,782, a 9-0 week against the league, and a 253.5-point win over Max. Jamal Murray had 335.5, Brandon Miller 271.5 and Ausar Thompson 266, and Tobias Harris, cut by Koren last week, added 93.5. Karan also played the most starter games in the league, 45. Josh Giddey scored 96 on the bench on Monday. Next is 10-0 Ben.",
+    "Max": "The heartbreaker of the week. Max set the best possible lineup every day, scored 2,528.5, third in the league, and ran into Karan's record week. Cooper Flagg had 348.5 in three games, including 128.5 on Saturday, the game of the week, and Maxey had 307. Aaron Gordon was a nice pickup at 169.5. Sammy is next, a series Max leads 17-5.",
+    "Matt W": "The luckiest win of the week. Matt W scored 2,019, ninth in the league, and beat Koren by 421 because Koren was tenth. Giannis had 307, Julius Randle 251.5 and Karl-Anthony Towns 245, and Towns also scored 97.5 on the bench on Monday. Brandon Ingram had 79.5 in four games. That is three wins in a row and 19-3 all-time against Koren. Matt G is next.",
+    "Sean": "Four losses in a row now, the latest by 99.5 to Sammy with the eighth best score. Sean is still the unluckiest team in the league. Trae Young had 281, Devin Booker 231.5 and Lauri Markkanen 219.5. John Collins had 37.5 in three games, and Julian Champagnie scored 89.5 on the bench. Zero moves for a fourth straight week. Dean is next.",
+    "Sammy": "Beat Sean by 99.5 with the sixth best score of the week. Sammy is 6-4 and the luckiest team in the league by a wide margin, with the third fewest points of anyone this season. Rudy Gobert had 286 and Jared McCain, on his fourth team in this league this season, scored 257. Derik Queen had 98 in three games. Max is next.",
+    "Koren": "Lowest score of the week, 1,598, and a 421-point loss to Matt W. Scottie Barnes, the player of the week two weeks ago, started two games and scored zero. Jrue Holiday was the waiver hero with 211, and Koren is now his fourth team this season, after Ben, Karan and Dean. Bam Adebayo had 231.5. Mack is next, a series Koren leads 14-8.",
+    "Dean": "Beat Mack by 21.5 for a second straight win, despite leaving Steph Curry on the bench on Wednesday for 109.5, the biggest benched game of the season. Curry also has the third biggest, 103 in week 8. Desmond Bane had 274, Cam Spencer 267 and James Harden 220.5. Jalen Green had 109.5 in three games. Sean is next.",
+    "Mack": "Lost to Dean by 21.5 with the fifth best score of the week, one week after losing to Matt W by 24.5. Donovan Clingan had 249, Jalen Brunson 229.5 and Cedric Coward 217.5. Coby White had 65 in four games. Zaccharie Risacher joined as a pickup, his third team this season, and scored 13.5. Koren is next.",
+    "Matt G": "Lost to Ben by 511 and fell to 2-8, the worst record in the league, and last in the power rankings. Matt G also left 127.5 on the bench, the most of anyone, with new pickup Nikola Vucevic sitting for 94. Darius Garland had 17 in two games. SGA had 259 and Aday Mara 257. Matt W is next."
+  },
+  "preview": "Ben, 10-0, plays Karan, who just set the season high, and Ben is 3-0 all-time against Karan. Max and Sammy, both 6-4, meet with Max up 17-5 all-time. Matt W and Matt G meet again with Matt W up 8-6.",
+  "email": {
+    "hook": "Karan scored 2,782, the best score of the season, and gets 10-0 Ben next. Steph Curry had the biggest benched game of the year.",
+    "facts": [
+      "Karan scored 2,782, the best score by any team this season.",
+      "Steph Curry scored 109.5 on Dean's bench on Wednesday, the biggest benched game of the season. Dean won anyway.",
+      "Matt W won by 421 with only the 9th best score of the week, because Koren had the worst.",
+      "Scottie Barnes started two games for Koren and scored zero, two weeks after being player of the week.",
+      "Jrue Holiday is on his fourth team this season: Ben, Karan, Dean and now Koren. He scored 211."
+    ],
+    "bites": {
+      "Ben": "10-0 after beating Matt G by 511 points. Karan, fresh off the season's best score, is next.",
+      "Karan": "Best team score of the season, 2,782 points, and a 253.5-point win over Max.",
+      "Max": "Third best score of the week and still lost to Karan by 253.5 points.",
+      "Matt W": "Won by 421 points with only the 9th best score of the week, because Koren had the worst.",
+      "Sean": "Fourth straight loss, this time by 99.5 points to Sammy.",
+      "Sammy": "6-4 despite scoring the third fewest points in the league this season.",
+      "Koren": "Lowest score of the week, 1,598 points. Scottie Barnes scored zero in two starts.",
+      "Dean": "Beat Mack by 21.5 points while Steph Curry's 109.5 points sat on the bench.",
+      "Mack": "Lost to Dean by 21.5 points, a week after losing to Matt W by 24.5.",
+      "Matt G": "Lost to Ben by 511 points and fell to 2-8, the worst record in the league."
+    },
+    "teaser": "Ben, 10-0, plays Karan, who just set the season's best score. Max and Sammy, both 6-4, meet with Max up 17-5 all-time.",
+    "cover": {
+      "title": "THE NEW HIGH SCORE",
+      "scene": "Jamal Murray and Brandon Miller ride a rocket with Karan's logo straight through the arena roof as the scoreboard explodes into 2,782. Far below, Steph Curry sits on Dean's bench in a puffy coat, glumly holding a sign that says 109.5.",
+      "players": [
+        {"id": 3936299, "name": "Jamal Murray"},
+        {"id": 4433287, "name": "Brandon Miller"},
+        {"id": 3975, "name": "Stephen Curry"}
+      ],
+      "teams": ["Karan", "Dean"]
+    }
+  }
+}
